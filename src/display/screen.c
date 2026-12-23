@@ -35,6 +35,9 @@ VOID vInitPlaneTables(VOID)
                                      ((b >> p) & 1));
         }
     }
+#ifdef UNIDUAL
+    vInitMonoTables();
+#endif
 }
 
 VOID vUpdateRect(PPDEV ppdev, RECTL *prcl)
@@ -53,10 +56,13 @@ VOID vUpdateRect(PPDEV ppdev, RECTL *prcl)
         return;
     }
 
+#ifdef UNIDUAL
+    vUpdateMono(ppdev, prcl);
+#endif
     xl = prcl->left;  xr = prcl->right;
     yt = prcl->top;   yb = prcl->bottom;
     if (xl < 0) xl = 0;
-    if (xr > SCR_CX) xr = SCR_CX;
+    if (xr > EGA_CX) xr = EGA_CX;
     /* Desktop lines that video memory holds: all of them, or those in view. */
     yBase = ppdev->bHwPan ? 0 : ppdev->yPan;
     yEnd  = ppdev->bHwPan ? PDEV_CY(ppdev) : ppdev->yPan + VIEW_CY(ppdev);

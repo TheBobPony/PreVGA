@@ -104,6 +104,14 @@ static VOID vMovePointer(PPDEV ppdev, LONG x, LONG y, RECTL *prcl)
 #ifndef UNI_MONO
         if (ppdev->bHwPan) {
             vSetView(ppdev);            /* the card scrolls, nothing to redraw */
+#ifdef UNIDUAL
+            {                           /* a Hercules card cannot */
+                RECTL rcl;
+                rcl.left = EGA_CX;  rcl.right = SCR_CX;
+                rcl.top = 0;        rcl.bottom = PDEV_CY(ppdev);
+                vUpdateMono(ppdev, &rcl);
+            }
+#endif
         } else
 #endif
         {

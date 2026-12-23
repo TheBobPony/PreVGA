@@ -16,6 +16,11 @@ SOURCES=..\uniega.c
 C_DEFINES=$(C_DEFINES) -DUNIEGA_TEST480
 !endif
 
+# build_nt4.cmd's first pass: full-screen text, which only NT 4.0 gets.
+!if defined(UNIEGA_NT4)
+C_DEFINES=$(C_DEFINES) -DUNIEGA_NT4
+!endif
+
 !if defined(UNIEGA_DEBUG)
 C_DEFINES=$(C_DEFINES) -DUNIEGA_VBOXLOG
 !endif

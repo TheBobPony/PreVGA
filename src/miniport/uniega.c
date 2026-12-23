@@ -23,6 +23,9 @@
  * builds UniTGA (unitga.sys) for Tandy 1000 graphics: 640x200 in black, cyan, red
  * and white, or the same picture on an EGA or VGA. UNISEGA builds UniSEGA
  * (unisega.sys): 640x480 with 16 colours on a SuperEGA or a VGA.
+ *
+ * UNIDUAL builds UniDual (unidual.sys) for two cards and two monitors: an EGA or
+ * VGA as in UniEGA, and a Hercules card next to it. Windows sees one adapter.
  */
 
 #include "dderror.h"
@@ -33,6 +36,9 @@
 
 #if defined(UNIHERC) || defined(UNIMDA)
 #define UNI_B0000                    /* the monochrome cards: 3B0h, B0000 */
+#endif
+#if defined(UNI_B0000) || defined(UNIDUAL)
+#define UNI_MONOIO                   /* uses the ports of a monochrome card */
 #endif
 #if defined(UNIPCP) || defined(UNITGA)
 #define UNI_4COLOR                   /* 640x200, two bits per pixel */
@@ -87,10 +93,34 @@
 #define EGA_FB_PHYS      0x000A0000
 #define EGA_FB_LENGTH    0x00010000  /* one 64K window, 4 planes behind it */
 #endif
+#ifdef UNIDUAL
+#define EGA_MAP_LENGTH   0x00018000  /* and the Hercules card's 32K at B0000 */
+#define HERC_WIDTH       720         /* to the right of the EGA's picture */
+#define HERC_FB_PHYS     0x000B0000
+#define HERC_FB_LENGTH   0x00008000
+#else
+#define EGA_MAP_LENGTH   EGA_FB_LENGTH
+#define HERC_WIDTH       0
+#endif
 #define EGA_NUM_MODES    1
+#if !defined(UNI_FIXED) && defined(UNIEGA_NT4)
+#define UNI_FULLSCR                  /* full-screen text on an EGA, see fullscr.h */
+#endif
+#if defined(UNISEGA) || defined(UNI_FULLSCR)
+#define UNI_ATI                      /* knows the ATI EGA Wonder 800+ */
+#endif
 
 /* Mode flag NT 4.0+ may OR into RequestedMode. */
 #define MODE_NO_ZERO_MEMORY_FLAG 0x80000000
+
+#ifdef UNI_FULLSCR
+/* The registers of the EGA as last written; it cannot be asked for them. */
+typedef struct _FS_STATE {
+    UCHAR   Misc, SeqIx, CrtcIx, GcIx, AcIx;
+    BOOLEAN AcData;     /* the next write to 3C0 is data, not an index */
+    UCHAR   Seq[5], Crtc[25], Gc[9], Ac[21];
+} FS_STATE;
+#endif
 
 typedef struct _HW_DEVICE_EXTENSION {
     ULONG CurrentMode;
@@ -107,9 +137,17 @@ typedef struct _HW_DEVICE_EXTENSION {
     ULONG   Height;     /* scanlines on the screen */
     const struct _EGA_REGS *Regs;
 #endif
-#ifdef UNISEGA
+#ifdef UNI_ATI
     PUCHAR  AtiIo;      /* mapped 1CEh on an ATI EGA Wonder 800+, else NULL */
     UCHAR   AtiBe;      /* its register BEh as the BIOS left it */
+#endif
+#ifdef UNI_FULLSCR
+    BOOLEAN FullScreen; /* we are NT's full-screen driver */
+    ULONG   TextMode;   /* FS_TEXT_xxx, 0 = desktop */
+    ULONG   FontHeight;
+    ULONG   PlaneSize;  /* video memory per plane, in bytes */
+    VIDEO_CURSOR_ATTRIBUTES Cursor;
+    FS_STATE Fs;
 #endif
 } HW_DEVICE_EXTENSION, *PHW_DEVICE_EXTENSION;
 
@@ -139,7 +177,7 @@ static const UCHAR EgaPalette[16] = {
 
 /* VGA/EGA register and memory ranges. Shareable: the VgaSave driver claims them too. */
 static VIDEO_ACCESS_RANGE EgaAccessRanges[] = {
-#ifdef UNI_B0000
+#ifdef UNI_MONOIO
     /* Not 3BC-3BE: the printer port of these cards. */
     { 0x000003B0, 0x00000000, 0x0000000C, 1, 1, 1 },
     { 0x000003BF, 0x00000000, 0x00000001, 1, 1, 1 },
@@ -253,6 +291,19 @@ static const UCHAR Color6845[16] = {
 #define P_CGA_COLOR 0x19   /* 3D9 */
 
 #elif !defined(UNICGA)
+
+#ifdef UNIDUAL
+/* The Hercules card: 720x348 graphics, 50 Hz, and 80x25 text, cursor off. */
+static const UCHAR HercGraphics[16] = {
+    0x35, 0x2D, 0x2E, 0x07, 0x5B, 0x02, 0x57, 0x57,
+    0x02, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+static const UCHAR HercText[16] = {
+    0x61, 0x50, 0x52, 0x0F, 0x19, 0x06, 0x19, 0x19,
+    0x02, 0x0D, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+#endif
+
 static const EGA_REGS EgaRegs350 = {   /* mode 10h, 640x350 */
     0xA3,
     { 0x03, 0x01, 0x0F, 0x00, 0x06 },
@@ -352,7 +403,7 @@ static const UCHAR Cga6845[16] = {
 #define CARD_EGA 1
 #define CARD_CGA 2              /* no EGA or VGA: a CGA, or our mono card */
 
-#ifdef UNI_B0000
+#ifdef UNI_MONOIO
 /* The mono cards' ports lie below IoBase. */
 #define MONO_IO(hw, port) ((hw)->IoBase - (0x3C0 - (port)))
 #endif
@@ -487,7 +538,7 @@ static ULONG EgaDetectCard(PHW_DEVICE_EXTENSION hw, PUCHAR pInfo)
     return info ? CARD_EGA : CARD_CGA;
 }
 
-#ifdef UNI_B0000
+#ifdef UNI_MONOIO
 
 /*
  * Is there a real monochrome card, perhaps next to a VGA? A Hercules card says
@@ -497,7 +548,7 @@ static ULONG EgaDetectCard(PHW_DEVICE_EXTENSION hw, PUCHAR pInfo)
  */
 static BOOLEAN MonoCardPresent(PHW_DEVICE_EXTENSION hw, BOOLEAN bVga)
 {
-#ifdef UNIHERC
+#if defined(UNIHERC) || defined(UNIDUAL)
     UCHAR first;
     ULONG i;
     if (bVga && !(VideoPortReadPortUchar(hw->IoBase + 0x0C) & 1))
@@ -523,6 +574,77 @@ static BOOLEAN MonoCardPresent(PHW_DEVICE_EXTENSION hw, BOOLEAN bVga)
     return (BOOLEAN)(a == 0x5A && b == 0xA5);
 #endif
 }
+#endif /* UNI_MONOIO */
+
+#ifdef UNIDUAL
+
+/*
+ * Puts the Hercules card in its graphics mode (only its first 32K, so B8000
+ * stays free) or in text mode, with an empty screen if asked to.
+ */
+static VOID HercProgram(PHW_DEVICE_EXTENSION hw, BOOLEAN bGraphics, BOOLEAN bClear)
+{
+    const UCHAR *regs = bGraphics ? HercGraphics : HercText;
+    PHYSICAL_ADDRESS phys;
+    PUCHAR fb;
+    ULONG i;
+
+    VideoPortWritePortUchar(MONO_IO(hw, 0x3BF), (UCHAR)(bGraphics ? 0x01 : 0x00));
+    VideoPortWritePortUchar(MONO_IO(hw, 0x3B8), (UCHAR)(bGraphics ? 0x02 : 0x01));
+    for (i = 0; i < 16; i++) {
+        VideoPortWritePortUchar(MONO_IO(hw, 0x3B4), (UCHAR)i);
+        VideoPortWritePortUchar(MONO_IO(hw, 0x3B5), regs[i]);
+    }
+    phys.LowPart = HERC_FB_PHYS;
+    phys.HighPart = 0;
+    if (bClear &&
+        (fb = (PUCHAR)VideoPortGetDeviceBase(hw, phys, HERC_FB_LENGTH, FALSE)) != NULL) {
+        for (i = 0; i < (ULONG)(bGraphics ? HERC_FB_LENGTH : 0x1000); i++)
+            VideoPortWriteRegisterUchar(fb + i, (UCHAR)(bGraphics ? 0 : (i & 1) ? 0x07 : 0x20));
+        VideoPortFreeDeviceBase(hw, fb);
+    }
+    VideoPortWritePortUchar(MONO_IO(hw, 0x3B8), (UCHAR)(bGraphics ? 0x0A : 0x29));
+}
+
+/*
+ * Are both cards there? An EGA can also have a monochrome monitor; it then
+ * uses the Hercules card's ports, so that pair does not work.
+ *
+ * Without the Hercules card, NT's own driver takes over on a VGA. But it has none
+ * for an EGA and would stop with a blue screen, so on an EGA start anyway: the
+ * right part of the desktop is then nowhere to be seen, but setup can be run.
+ */
+static BOOLEAN DualPresent(PHW_DEVICE_EXTENSION hw)
+{
+    PHYSICAL_ADDRESS phys;
+    PUCHAR bda;
+    UCHAR info;
+    BOOLEAN bVga, bMono;
+
+    switch (EgaDetectCard(hw, &info)) {
+    case CARD_VGA:
+        bVga  = TRUE;
+        bMono = (BOOLEAN)!(VideoPortReadPortUchar(hw->IoBase + 0x0C) & 1);
+        break;
+    case CARD_EGA:                      /* 40:87 bit 1: monochrome monitor */
+        bVga  = FALSE;
+        bMono = (BOOLEAN)((info & 2) != 0);
+        break;
+    default:
+        return FALSE;
+    }
+    if (bMono)
+        return FALSE;
+    /*
+     * The BIOS may have started only the first card. A Hercules card shows its
+     * retrace only when it runs, so start it before looking for that.
+     */
+    HercProgram(hw, FALSE, FALSE);
+    return (BOOLEAN)(MonoCardPresent(hw, bVga) || !bVga);
+}
+#endif
+
+#ifdef UNI_B0000
 
 #ifdef UNIMDA
 /* Loads the text font into plane 2 of a VGA; graphics modes overwrite it. */
@@ -701,7 +823,7 @@ static VOID EgaClearPlanes(PHW_DEVICE_EXTENSION hw)
 #else
 static VOID EgaProgramMode(PHW_DEVICE_EXTENSION hw)
 {
-#ifdef UNISEGA
+#ifdef UNI_ATI
     if (hw->AtiIo != NULL) {
         /* Bit 4 of register BEh picks an EGA's clocks; 640x480 needs a VGA's. */
         VideoPortWritePortUchar(hw->AtiIo, 0xBE);
@@ -710,6 +832,9 @@ static VOID EgaProgramMode(PHW_DEVICE_EXTENSION hw)
     }
 #endif
     EgaWriteRegs(hw, hw->Regs);
+#ifdef UNIDUAL
+    HercProgram(hw, TRUE, FALSE);
+#endif
 }
 
 /* Clears the four planes through the A0000 window. */
@@ -730,6 +855,9 @@ static VOID EgaClearPlanes(PHW_DEVICE_EXTENSION hw)
     for (i = 0; i < EGA_STRIDE * EGA_DESKTOP; i++)
         VideoPortWriteRegisterUchar(fb + i, 0);
     VideoPortFreeDeviceBase(hw, fb);
+#ifdef UNIDUAL
+    HercProgram(hw, TRUE, TRUE);
+#endif
 }
 #endif /* UNI_FIXED */
 
@@ -806,6 +934,11 @@ static VP_STATUS EgaInt10(PVOID HwDeviceExtension, ULONG Eax, ULONG Ebx,
 /* TRUE on Windows 2000 and later, where we run as a Plug and Play miniport. */
 static BOOLEAN gbPnp;
 
+#ifdef UNI_FULLSCR
+static VOID EgaFindAti(PHW_DEVICE_EXTENSION hw);
+#include "fullscr.h"
+#endif
+
 /*
  * Leaves an extended (VESA) mode. Windows 7 shows its boot screen in one, and
  * the standard registers we program do not switch it off: every SVGA card has
@@ -854,11 +987,14 @@ static ULONG SegaFrameTime(PUCHAR io)
     return SegaRetrace(io) ? SegaRetrace(io) : 0;
 }
 
+#endif
+
+#ifdef UNI_ATI
 /*
  * The ATI EGA Wonder 800+ says so in its BIOS; it has a VGA's clocks as well.
  * Only from EgaFindAdapter: ports cannot be claimed later. Claims all of ours.
  */
-static VOID SegaFindAti(PHW_DEVICE_EXTENSION hw)
+static VOID EgaFindAti(PHW_DEVICE_EXTENSION hw)
 {
     static const UCHAR sig[9] = { '7','6','1','2','9','5','5','2','0' };
     static const VIDEO_ACCESS_RANGE ati = { 0x000001CE, 0x00000000, 0x00000002, 1, 1, 1 };
@@ -955,7 +1091,7 @@ static VOID EgaFillModeInfo(PHW_DEVICE_EXTENSION hw, PVIDEO_MODE_INFORMATION mi)
     EgaZero(mi, sizeof(VIDEO_MODE_INFORMATION));
     mi->Length          = sizeof(VIDEO_MODE_INFORMATION);
     mi->ModeIndex       = 0;
-    mi->VisScreenWidth  = EGA_WIDTH;
+    mi->VisScreenWidth  = EGA_WIDTH + HERC_WIDTH;
     mi->VisScreenHeight = EGA_HEIGHT;
     mi->ScreenStride    = EGA_STRIDE;
 #if defined(UNIHERC)
@@ -1029,6 +1165,17 @@ static VP_STATUS EgaSetMode(PHW_DEVICE_EXTENSION hw, ULONG Mode)
     VP_STATUS status;
     ULONG i;
 
+#ifdef UNI_FULLSCR
+    if (hw->FullScreen) {
+        i = Mode & ~MODE_NO_ZERO_MEMORY_FLAG;
+        if (i < FS_DESKTOP) {
+            FsSetText(hw, i == 0 ? FS_TEXT_400 : FS_TEXT_350,
+                      (BOOLEAN)!(Mode & MODE_NO_ZERO_MEMORY_FLAG));
+            return NO_ERROR;
+        }
+        Mode -= FS_DESKTOP;
+    }
+#endif
     if ((Mode & ~MODE_NO_ZERO_MEMORY_FLAG) >= EGA_NUM_MODES)
         return ERROR_INVALID_PARAMETER;
 
@@ -1040,6 +1187,9 @@ static VP_STATUS EgaSetMode(PHW_DEVICE_EXTENSION hw, ULONG Mode)
 #ifndef UNI_FIXED
     if (hw->Regs == NULL)
         EgaChooseTiming(hw);
+#endif
+#ifdef UNI_FULLSCR
+    hw->TextMode = 0;
 #endif
     EgaProgramMode(hw);
     if (!(Mode & MODE_NO_ZERO_MEMORY_FLAG))
@@ -1197,6 +1347,10 @@ static VP_STATUS EgaFindAdapter(PVOID HwDeviceExtension, PVOID HwContext,
     static const WCHAR chip[]    = L"SuperEGA (640x480x16)";
     static const WCHAR dac[]     = L"EGA attribute palette";
     static const WCHAR adapter[] = L"UniSEGA compatible";
+#elif defined(UNIDUAL)
+    static const WCHAR chip[]    = L"EGA (640x350) and Hercules (720x348)";
+    static const WCHAR dac[]     = L"EGA attribute palette";
+    static const WCHAR adapter[] = L"UniDual compatible";
 #elif defined(UNICGA)
     static const WCHAR chip[]    = L"CGA (BIOS mode 6)";
     static const WCHAR dac[]     = L"None (black and white)";
@@ -1229,7 +1383,7 @@ static VP_STATUS EgaFindAdapter(PVOID HwDeviceExtension, PVOID HwContext,
     {
         PHYSICAL_ADDRESS port;
         port.HighPart = 0;
-#ifdef UNI_B0000
+#ifdef UNI_MONOIO
         port.LowPart = 0x3B0;
         hw->IoBase = (PUCHAR)VideoPortGetDeviceBase(hw, port, 0x30, TRUE);
         if (hw->IoBase == NULL)
@@ -1271,7 +1425,11 @@ static VP_STATUS EgaFindAdapter(PVOID HwDeviceExtension, PVOID HwContext,
     memKB = EGA_FB_LENGTH / 1024;
 #else
 #ifdef UNISEGA
-    SegaFindAti(hw);
+    EgaFindAti(hw);
+#endif
+#ifdef UNIDUAL
+    if (!DualPresent(hw))
+        return ERROR_DEV_NOT_EXIST;
 #endif
     hw->Height = EGA_HEIGHT;
     memKB = 256;
@@ -1290,7 +1448,7 @@ static VP_STATUS EgaFindAdapter(PVOID HwDeviceExtension, PVOID HwContext,
     VideoPortSetRegistryParameters(hw, L"HardwareInformation.MemorySize",
                                    &memKB, sizeof(memKB));
 
-    /* No full-screen VDM support in this version. */
+    /* No full-screen support, unless FsInit adds it. */
     ConfigInfo->NumEmulatorAccessEntries     = 0;
     ConfigInfo->EmulatorAccessEntries        = NULL;
     ConfigInfo->EmulatorAccessEntriesContext = 0;
@@ -1298,6 +1456,9 @@ static VP_STATUS EgaFindAdapter(PVOID HwDeviceExtension, PVOID HwContext,
     ConfigInfo->VdmPhysicalVideoMemoryAddress.HighPart = 0;
     ConfigInfo->VdmPhysicalVideoMemoryLength = 0x00020000;
     ConfigInfo->HardwareStateSize = 0;
+#ifdef UNI_FULLSCR
+    FsInit(hw, ConfigInfo);
+#endif
 
     return NO_ERROR;
 }
@@ -1359,9 +1520,20 @@ static BOOLEAN EgaStartIO(PVOID HwDeviceExtension,
 {
     PHW_DEVICE_EXTENSION hw = (PHW_DEVICE_EXTENSION)HwDeviceExtension;
     VP_STATUS status = ERROR_INVALID_FUNCTION;
-    ULONG info = 0;
+    ULONG info = 0, modes = EGA_NUM_MODES;
 
     MP_LOG("ioctl enter", rp->IoControlCode);
+#ifdef UNI_FULLSCR
+    if (hw->FullScreen) {
+        modes = FS_NUM_MODES;
+        if (FsStartIO(hw, rp, &status, &info)) {
+            MP_LOG("full screen status", status);
+            rp->StatusBlock->Status = status;
+            rp->StatusBlock->Information = info;
+            return TRUE;
+        }
+    }
+#endif
     switch (rp->IoControlCode) {
 
     case IOCTL_VIDEO_QUERY_NUM_AVAIL_MODES: {
@@ -1370,7 +1542,7 @@ static BOOLEAN EgaStartIO(PVOID HwDeviceExtension,
             status = ERROR_INSUFFICIENT_BUFFER;
             break;
         }
-        nm->NumModes = EGA_NUM_MODES;
+        nm->NumModes = modes;
         nm->ModeInformationLength = sizeof(VIDEO_MODE_INFORMATION);
         info = sizeof(VIDEO_NUM_MODES);
         status = NO_ERROR;
@@ -1378,12 +1550,21 @@ static BOOLEAN EgaStartIO(PVOID HwDeviceExtension,
     }
 
     case IOCTL_VIDEO_QUERY_AVAIL_MODES:
-        if (rp->OutputBufferLength < EGA_NUM_MODES * sizeof(VIDEO_MODE_INFORMATION)) {
+        if (rp->OutputBufferLength < modes * sizeof(VIDEO_MODE_INFORMATION)) {
             status = ERROR_INSUFFICIENT_BUFFER;
             break;
         }
         EgaFillModeInfo(hw, (PVIDEO_MODE_INFORMATION)rp->OutputBuffer);
-        info = EGA_NUM_MODES * sizeof(VIDEO_MODE_INFORMATION);
+#ifdef UNI_FULLSCR
+        if (hw->FullScreen) {
+            PVIDEO_MODE_INFORMATION mi = (PVIDEO_MODE_INFORMATION)rp->OutputBuffer;
+            mi[FS_DESKTOP] = mi[0];
+            mi[FS_DESKTOP].ModeIndex = FS_DESKTOP;
+            FsFillModeInfo(&mi[0], FS_TEXT_400);
+            FsFillModeInfo(&mi[1], FS_TEXT_350);
+        }
+#endif
+        info = modes * sizeof(VIDEO_MODE_INFORMATION);
         status = NO_ERROR;
         break;
 
@@ -1393,6 +1574,12 @@ static BOOLEAN EgaStartIO(PVOID HwDeviceExtension,
             break;
         }
         EgaFillModeInfo(hw, (PVIDEO_MODE_INFORMATION)rp->OutputBuffer);
+#ifdef UNI_FULLSCR
+        if (hw->TextMode)
+            FsFillModeInfo((PVIDEO_MODE_INFORMATION)rp->OutputBuffer, hw->TextMode);
+        else if (hw->FullScreen)
+            ((PVIDEO_MODE_INFORMATION)rp->OutputBuffer)->ModeIndex = FS_DESKTOP;
+#endif
         info = sizeof(VIDEO_MODE_INFORMATION);
         status = NO_ERROR;
         break;
@@ -1424,15 +1611,25 @@ static BOOLEAN EgaStartIO(PVOID HwDeviceExtension,
         }
         mem = (PVIDEO_MEMORY_INFORMATION)rp->OutputBuffer;
         mem->VideoRamBase   = ((PVIDEO_MEMORY)rp->InputBuffer)->RequestedVirtualAddress;
-        mem->VideoRamLength = EGA_FB_LENGTH;
+        mem->VideoRamLength = EGA_MAP_LENGTH;
         phys.LowPart  = EGA_FB_PHYS;
         phys.HighPart = 0;
+#ifdef UNI_FULLSCR
+        if (hw->TextMode)
+            mem->VideoRamLength = FS_WINDOW_SIZE;
+#endif
 
         status = VideoPortMapMemory(hw, phys, &mem->VideoRamLength,
                                     &inIoSpace, &mem->VideoRamBase);
         if (status == NO_ERROR) {
             mem->FrameBufferBase   = mem->VideoRamBase;
             mem->FrameBufferLength = mem->VideoRamLength;
+#ifdef UNI_FULLSCR
+            if (hw->TextMode) {
+                mem->FrameBufferBase = (PUCHAR)mem->VideoRamBase + FS_TEXT_PHYS - FS_WINDOW;
+                mem->FrameBufferLength = FS_TEXT_LENGTH;
+            }
+#endif
             info = sizeof(VIDEO_MEMORY_INFORMATION);
         }
         break;
@@ -1452,7 +1649,7 @@ static BOOLEAN EgaStartIO(PVOID HwDeviceExtension,
 #ifdef UNI_4COLOR
         Color4Leave(hw);
 #endif
-#ifdef UNISEGA
+#ifdef UNI_ATI
         if (hw->AtiIo != NULL) {        /* the BIOS expects its own choice of clocks */
             VideoPortWritePortUchar(hw->AtiIo, 0xBE);
             VideoPortWritePortUchar(hw->AtiIo + 1, hw->AtiBe);
@@ -1462,6 +1659,13 @@ static BOOLEAN EgaStartIO(PVOID HwDeviceExtension,
         EgaInt10(hw, hw->Card == CARD_VGA ? 0x0003 : 0x0007, 0, NULL);
 #else
         EgaInt10(hw, 0x0003, 0, NULL);
+#endif
+#ifdef UNIDUAL
+        HercProgram(hw, FALSE, TRUE);
+#endif
+#ifdef UNI_FULLSCR
+        if (hw->FullScreen)
+            FsNoteText(hw);             /* what the BIOS has just set */
 #endif
         hw->ModeSet = FALSE;
         status = NO_ERROR;

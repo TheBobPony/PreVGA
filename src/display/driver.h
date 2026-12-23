@@ -26,6 +26,10 @@
  * has fixed colours and copies the desktop itself when it scrolls.
  *
  * UNISEGA = UniSEGA, 640x480 in 16 colours, otherwise like UniEGA.
+ *
+ * UNIDUAL = UniDual, two cards and monitors with one wide desktop: the left 640
+ * columns are UniEGA's screen (screen.c), the 720 right of them a Hercules
+ * card's (screencga.c). 16 colours only.
  */
 #if defined(UNIPCP) || defined(UNITGA)
 #define UNI_4COLOR
@@ -36,6 +40,8 @@
 
 #ifdef UNIHERC
 #define SCR_CX          720
+#elif defined(UNIDUAL)
+#define SCR_CX          (EGA_CX + HERC_CX)
 #else
 #define SCR_CX          640
 #endif
@@ -58,6 +64,10 @@
 #endif
 #define PAN_CY          480                 /* height of the scrolling desktop */
 #define EGA_PLANE_DELTA 80                  /* bytes per plane scanline   */
+#define EGA_CX          640                 /* UniDual: columns on the EGA  */
+#define HERC_CX         720                 /* and on the Hercules card     */
+#define HERC_CY         348                 /* two lines less than the EGA  */
+#define HERC_OFFSET     0x10000             /* its memory in pjScreen       */
 #ifdef UNIEGA_SHADOW8
 #define SHADOW_BPP      8                   /* 8bpp shadow, low 4 bits used */
 #define SHADOW_FORMAT   BMF_8BPP
@@ -71,7 +81,7 @@
 #define ALLOC_TAG       'agEU'
 
 /* 16 and 32 bits per pixel, dithered (dither.c): NT 4.0 and later. */
-#ifndef UNIEGA_NT3
+#if !defined(UNIEGA_NT3) && !defined(UNIDUAL)
 #define UNI_HICOLOR
 #endif
 
@@ -268,6 +278,12 @@ VOID vUpdateRect(PPDEV ppdev, RECTL *prcl);
 VOID vUpdateAll(PPDEV ppdev);
 #ifndef UNI_MONO
 VOID vSetView(PPDEV ppdev);
+#endif
+
+/* screencga.c: the Hercules part of UniDual's desktop */
+#ifdef UNIDUAL
+VOID vInitMonoTables(VOID);
+VOID vUpdateMono(PPDEV ppdev, RECTL *prcl);
 #endif
 
 /* screenmda.c */

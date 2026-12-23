@@ -78,3 +78,9 @@ use another motherboard or card.
 
 On an EGA, Windows 95 and 98 pause DOS programs with 640x350 graphics in a window, and
 say so. Press Alt+Enter to run them in full screen.
+
+
+WINDOWS NT 4.0
+
+On an EGA or SuperEGA card with a color monitor, command prompts and DOS programs run
+in a window and in full screen (Alt+Enter). DOS programs with graphics need full screen.

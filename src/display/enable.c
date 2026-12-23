@@ -23,6 +23,8 @@
 #define DEVICE_NAME L"unitga"
 #elif defined(UNISEGA)
 #define DEVICE_NAME L"unisega"
+#elif defined(UNIDUAL)
+#define DEVICE_NAME L"unidual"
 #else
 #define DEVICE_NAME L"uniega"
 #endif
@@ -234,7 +236,11 @@ static VOID vFillGdiInfo(GDIINFO *pgi)
     pgi->ulVersion    = GDI_DRIVER_VERSION;     /* 0x4000 */
 #endif
     pgi->ulTechnology = DT_RASDISPLAY;
+#ifdef UNIDUAL
+    pgi->ulHorzSize   = 640;                    /* mm, two monitors */
+#else
     pgi->ulHorzSize   = 320;                    /* mm */
+#endif
     pgi->ulVertSize   = 240;
     pgi->ulHorzRes    = SCR_CX;
     pgi->ulVertRes    = SCR_CY;
@@ -542,6 +548,14 @@ BOOL bSetMode(PPDEV ppdev)
 {
     VIDEO_MODE vm;
     ULONG cbRet;
+#if !defined(UNI_MONO) && !defined(UNIEGA_NT3) && !defined(UNIEGA_NT5)
+    VIDEO_NUM_MODES vnm;
+
+    /* On a real EGA the miniport lists text modes for full screens before ours. */
+    if (EngDeviceIoControl(ppdev->hDriver, IOCTL_VIDEO_QUERY_NUM_AVAIL_MODES,
+                           NULL, 0, &vnm, sizeof(vnm), &cbRet) == 0 && vnm.NumModes)
+        ppdev->ulMode = vnm.NumModes - 1;
+#endif
 
     vm.RequestedMode = ppdev->ulMode;
     if (EngDeviceIoControl(ppdev->hDriver, IOCTL_VIDEO_SET_CURRENT_MODE,

@@ -182,6 +182,8 @@ Uninstalling brings the picture back. To get it back and keep the driver:
 - 95, 98, ME: DOS programs run in a window and in full screen (Alt+Enter) on all these cards. On an MDA card some lines overlap in a window, because it has fewer lines than the window; in full screen all of them show.
 - 98, ME: with a CGA card, some motherboards stop before Windows starts. In 86Box, one with a HighPoint HPT366 disk controller did, also without this driver. EGA, Hercules and MDA cards work there; for CGA, use another motherboard.
 - 95, 98: on an EGA card, run DOS programs with 640x350 graphics in full screen (Alt+Enter). In a window, Windows pauses them and says so. This was not tried in ME.
+- NT 4.0: on EGA and SuperEGA cards with a color monitor, command prompts and DOS programs run in a window and in full screen (Alt+Enter). DOS programs with graphics need full screen: in a window, Windows pauses them and adds FROZEN to the title. On a VGA card, Windows does this with its own driver.
+- NT 4.0 with other cards, and the other versions of Windows NT with an EGA card: full screen was not added.
 - 95, 98, ME: tested in 86Box on emulated EGA, SuperEGA, CGA, Hercules, MDA and VGA cards. Tandy and ColorPlus were only tried on a VGA card.
 - ME: use the setup program. After a card swap ME forgets a driver installed by hand and starts its own VGA driver, so the setup program also sets the driver in `SYSTEM.INI`.
 - 98: on an EGA card, the text is stretched for about 3 seconds before the desktop appears, with or without the text mode boot screen.
@@ -219,7 +221,7 @@ You need Windows and the Windows Driver Kit 7.1, in a folder without spaces in i
    powershell -ExecutionPolicy Bypass -File tools\make-disc.ps1 -Iso out\prevga.iso -Img out\prevga.img
    ```
 
-   The floppy has about 3 KB free. If the files no longer fit, the script stops with an error.
+   To save room, the floppy has the INF files for NT 4.0 to 7 without their comments. It has about 8 KB free. If the files no longer fit, the script stops with an error.
 
 The small fonts and window parts for NT 3.x are already in the source. Only to change them, edit and run `tools\make-nt3-fonts.py` and `tools\make-nt31-res.py` (Python 3) before building. For Windows 95, NT 4.0 and later, the small font is in `tools\make-small-fonts.py`, and the sizes are in `tools\uniconfig\sizes.h`.
 

@@ -40,6 +40,10 @@ END
 #define DRV_DESC "UniSEGA display driver (SuperEGA 640x480x16)"
 #define DRV_FILE "unisega.dll"
 #define DRV_PROD "UniSEGA"
+#elif defined(UNIDUAL)
+#define DRV_DESC "UniDual display driver (EGA and Hercules, two monitors)"
+#define DRV_FILE "unidual.dll"
+#define DRV_PROD "UniDual"
 #elif defined(UNICGA)
 #define DRV_DESC "UniCGA display driver (CGA 640x200 black and white)"
 #define DRV_FILE "unicga.dll"

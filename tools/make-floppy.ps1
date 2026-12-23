@@ -1,5 +1,6 @@
 # Makes a 1.44 MB floppy image (FAT12) from a folder. Names that are not 8.3 also get
-# a long name, as Windows 95 and later and NT 3.5 and later show it.
+# a long name, as Windows 95 and later and NT 3.5 and later show it. To save room, the
+# INF files in nt4 and nt5 go there without their comments and empty lines.
 param([Parameter(Mandatory = $true)][string]$Source,
       [Parameter(Mandatory = $true)][string]$Img,
       [string]$Label = 'PREVGA',
@@ -49,6 +50,18 @@ public static class Floppy144 {
         W16(e, 26, cluster);
         W32(e, 28, size);
         return e;
+    }
+
+    static byte[] Read(string file) {
+        string dir = Path.GetFileName(Path.GetDirectoryName(file)).ToLowerInvariant();
+        byte[] data = File.ReadAllBytes(file);
+        if (Path.GetExtension(file).ToLowerInvariant() != ".inf" || dir != "nt4" && dir != "nt5") return data;
+        Encoding ansi = Encoding.GetEncoding(28591);    /* keeps every byte */
+        StringBuilder text = new StringBuilder();
+        foreach (string line in ansi.GetString(data).Replace("\r\n", "\n").Split('\n'))
+            if (line.Trim() != "" && !line.TrimStart().StartsWith(";"))
+                text.Append(line).Append("\r\n");
+        return ansi.GetBytes(text.ToString());
     }
 
     /* The 8.3 name in 11 characters; the long name's entries go to the list first. */
@@ -108,7 +121,7 @@ public static class Floppy144 {
         foreach (string f in files) {
             string name = Path.GetFileName(f);
             if (root && skip.Contains(name.ToLowerInvariant())) continue;
-            byte[] data = File.ReadAllBytes(f);
+            byte[] data = Read(f);
             string s = Name(name, list, used);
             int c = Alloc(data.Length);
             Put(c, data);

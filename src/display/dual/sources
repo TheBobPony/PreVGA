@@ -1,0 +1,33 @@
+# UniDual: the UniEGA source built with UNIDUAL defined.
+TARGETNAME=unidual
+TARGETTYPE=GDI_DRIVER
+TARGETPATH=obj
+
+# NT 4.0 win32k has no /GS cookie support.
+BUFFER_OVERFLOW_CHECKS=0
+MSC_WARNING_LEVEL=/W3
+
+# "build_nt4.cmd debug" sets UNIEGA_DEBUG: log to the VirtualBox backdoor port.
+!if defined(UNIEGA_DEBUG)
+C_DEFINES=$(C_DEFINES) -DUNIEGA_VBOXLOG
+!endif
+!if defined(UNIEGA_FULLREFRESH)
+C_DEFINES=$(C_DEFINES) -DUNIEGA_FULLREFRESH
+!endif
+
+C_DEFINES=$(C_DEFINES) -DUNIDUAL
+INCLUDES=..
+SOURCES=..\uniega.rc ..\enable.c ..\screen.c ..\screencga.c ..\pointer.c ..\draw.c ..\misc.c ..\debug.c
+
+!if defined(UNIEGA_TEST480)
+C_DEFINES=$(C_DEFINES) -DUNIEGA_TEST480
+!endif
+
+!if defined(UNIEGA_SHADOW8)
+C_DEFINES=$(C_DEFINES) -DUNIEGA_SHADOW8
+!endif
+
+# build_nt4.cmd's second pass: the DLL for Windows 2000 and later.
+!if defined(UNIEGA_NT5)
+C_DEFINES=$(C_DEFINES) -DUNIEGA_NT5
+!endif

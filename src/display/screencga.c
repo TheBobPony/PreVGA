@@ -13,17 +13,29 @@
  * bytes per scanline, leftmost pixel in bit 7, 1 = white. A Hercules card has
  * four such banks at B0000 and 90 bytes per scanline; UniHerc on a VGA has all
  * scanlines in order.
+ *
+ * UniDual uses this for the right part of its desktop, on the Hercules card.
  */
 
 #include "driver.h"
 
-#if defined(UNICGA) || defined(UNIHERC)
+#if defined(UNICGA) || defined(UNIHERC) || defined(UNIDUAL)
 
-#define CGA_DELTA    (SCR_CX / 8)
+/* The part of the desktop that is on this card. */
+#ifdef UNIDUAL
+#define MONO_X0      EGA_CX
+#define MONO_CY      HERC_CY
+#else
+#define MONO_X0      0
+#define MONO_CY      SCR_CY
+#endif
+#define CGA_DELTA    ((SCR_CX - MONO_X0) / 8)
 #define CGA_BANK     0x2000
 
 /* Where scanline ys of the screen starts in video memory. */
-#ifdef UNIHERC
+#if defined(UNIDUAL)
+#define LINE_OFFSET(ppdev, ys)  (HERC_OFFSET + ((ys) >> 2) * CGA_DELTA + ((ys) & 3) * CGA_BANK)
+#elif defined(UNIHERC)
 #define LINE_OFFSET(ppdev, ys)  ((ppdev)->bLinear ? (ys) * CGA_DELTA : \
                                  ((ys) >> 2) * CGA_DELTA + ((ys) & 3) * CGA_BANK)
 #else
@@ -66,7 +78,11 @@ static BYTE gajDither[4][2][256];
 static VOID vInitThresholds(VOID);
 #endif
 
+#ifdef UNIDUAL
+VOID vInitMonoTables(VOID)
+#else
 VOID vInitPlaneTables(VOID)
+#endif
 {
     ULONG y, h, b;
     for (y = 0; y < 4; y++)
@@ -128,7 +144,11 @@ static VOID vHiLine(PPDEV ppdev, volatile BYTE *d, LONG xl, LONG xr, LONG y, BOO
 #endif
 
 /* Copies a desktop rectangle to the screen, as far as it is in view. */
+#ifdef UNIDUAL
+VOID vUpdateMono(PPDEV ppdev, RECTL *prcl)
+#else
 VOID vUpdateRect(PPDEV ppdev, RECTL *prcl)
+#endif
 {
     LONG xl, xr, yt, yb, y, xb, yPtrTop;
     BYTE ajLine[SHADOW_DELTA];
@@ -138,10 +158,10 @@ VOID vUpdateRect(PPDEV ppdev, RECTL *prcl)
 
     xl = prcl->left;  xr = prcl->right;
     yt = prcl->top;   yb = prcl->bottom;
-    if (xl < 0) xl = 0;
+    if (xl < MONO_X0) xl = MONO_X0;
     if (yt < ppdev->yPan) yt = ppdev->yPan;
     if (xr > SCR_CX) xr = SCR_CX;
-    if (yb > ppdev->yPan + SCR_CY) yb = ppdev->yPan + SCR_CY;
+    if (yb > ppdev->yPan + MONO_CY) yb = ppdev->yPan + MONO_CY;
     if (xl >= xr || yt >= yb)
         return;
 
@@ -156,7 +176,7 @@ VOID vUpdateRect(PPDEV ppdev, RECTL *prcl)
         const BYTE *s = ppdev->pjShadow + y * SHADOW_DELTA + xl * 4;
         LONG ys = y - ppdev->yPan;
         volatile BYTE *d = (volatile BYTE *)
-            (ppdev->pjScreen + LINE_OFFSET(ppdev, ys) + xl);
+            (ppdev->pjScreen + LINE_OFFSET(ppdev, ys) + xl - MONO_X0 / 8);
 
 #ifdef UNI_HICOLOR
         if (PDEV_HICOLOR(ppdev)) {
@@ -178,11 +198,13 @@ VOID vUpdateRect(PPDEV ppdev, RECTL *prcl)
     }
 }
 
+#ifndef UNIDUAL
 VOID vUpdateAll(PPDEV ppdev)
 {
     RECTL rcl;
     rcl.left = 0; rcl.top = 0; rcl.right = SCR_CX; rcl.bottom = PDEV_CY(ppdev);
     vUpdateRect(ppdev, &rcl);
 }
+#endif
 
-#endif /* UNICGA || UNIHERC */
+#endif /* UNICGA || UNIHERC || UNIDUAL */

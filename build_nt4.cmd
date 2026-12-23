@@ -6,7 +6,7 @@ if "%WDKROOT%"=="" set WDKROOT=D:\wdk71\root\WinDDK\7600.16385.win7_wdk.100208-1
 set PROJ=%~dp0
 rem Arguments, in any order: "cga" builds UniCGA, "herc" UniHerc, "mda" UniMDA,
 rem "pcp" UniPCP (ColorPlus), "tga" UniTGA (Tandy), "sega" UniSEGA (SuperEGA);
-rem "debug" logs to VBox.log.
+rem "dual" UniDual (EGA and Hercules, only for NT 4.0); "debug" logs to VBox.log.
 set DRV=uniega
 set SUB=
 set UNIEGA_DEBUG=
@@ -18,6 +18,7 @@ for %%A in (%*) do (
     if /i "%%A"=="pcp" (set DRV=unipcp& set SUB=\pcp)
     if /i "%%A"=="tga" (set DRV=unitga& set SUB=\tga)
     if /i "%%A"=="sega" (set DRV=unisega& set SUB=\sega)
+    if /i "%%A"=="dual" (set DRV=unidual& set SUB=\dual)
 )
 set OUT=%PROJ%out\prevga\nt4
 
@@ -26,8 +27,10 @@ call %WDKROOT%\bin\setenv.bat %WDKROOT% fre x86 WXP no_oacr
 if errorlevel 1 exit /b 1
 
 cd /d "%PROJ%src\miniport%SUB%"
+set UNIEGA_NT4=1
 build -cwgZ
 if errorlevel 1 exit /b 1
+set UNIEGA_NT4=
 cd /d "%PROJ%src\display%SUB%"
 build -cwgZ
 if errorlevel 1 exit /b 1
@@ -45,12 +48,20 @@ echo Built: %OUT%
 
 call :tools "%OUT%" uniconfig
 if errorlevel 1 exit /b 1
+if "%DRV%"=="unidual" exit /b 0
 
-rem Windows 2000 to 7: the same miniport, PnP INF, and a display DLL that also
-rem hooks the drawing calls NT 4.0's GDI lacks (it would not load there).
+rem Windows 2000 to 7: the miniport without NT 4.0's full-screen part (NT 3.x takes
+rem it too, see build_nt3.cmd), PnP INF, and a display DLL that also hooks the
+rem drawing calls NT 4.0's GDI lacks (it would not load there).
 set OUT5=%PROJ%out\prevga\nt5
 if not exist "%OUT5%" mkdir "%OUT5%"
-copy /y "%OUT%\%DRV%.sys" "%OUT5%\" >nul
+cd /d "%PROJ%src\miniport%SUB%"
+build -cwgZ
+if errorlevel 1 exit /b 1
+copy /y "%PROJ%src\miniport%SUB%\obj%BUILD_ALT_DIR%\i386\%DRV%.sys" "%OUT5%\" >nul
+if errorlevel 1 exit /b 1
+powershell -NoProfile -ExecutionPolicy Bypass -File "%PROJ%tools\pe-setver.ps1" -Major 4 -Minor 0 "%OUT5%\%DRV%.sys"
+if errorlevel 1 exit /b 1
 cd /d "%PROJ%src\display%SUB%"
 set UNIEGA_NT5=1
 build -cwgZ
