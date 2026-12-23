@@ -1,0 +1,115 @@
+; UniCGA - CGA 640x200 display driver for Windows 2000, XP, Vista and 7 (x86)
+;
+; Scrolling 640x480 desktop; unicga200.inf installs the plain 640x200 one.
+;
+; Install: run setup.exe on the disc, or
+;          Device Manager > Display adapters > (your adapter) > Update Driver >
+;          "Install from a list or specific location" > "Don't search" >
+;          Have Disk, point at the folder holding this file.
+;
+; Binds to any VGA-compatible display adapter (PCI class 0300 or the PnP-BIOS
+; VGA device), runs it in CGA mode 6, 640x200, black and white.
+
+[Version]
+Signature = "$Windows NT$"
+Class     = Display
+ClassGUID = {4D36E968-E325-11CE-BFC1-08002BE10318}
+Provider  = %Provider%
+DriverVer = 12/23/2026, 1.0.0.0
+
+[DestinationDirs]
+DefaultDestDir  = 11
+UniCGA.Miniport = 12
+UniCGA.Display  = 11
+UniCGA.Tool     = 11
+
+[SourceDisksNames]
+1 = %DiskName%,,,
+
+[SourceDisksFiles]
+unicga.sys = 1
+unicga.dll = 1
+uniconfig.exe = 1
+uniconfig.cpl = 1
+
+[Manufacturer]
+%Mfg% = Mfg
+
+[Mfg]
+%UniCGA.DeviceDesc% = UniCGA, PCI\CC_0300
+%UniCGA.DeviceDesc% = UniCGA, *PNP0900
+
+[UniCGA]
+CopyFiles = UniCGA.Miniport, UniCGA.Display, UniCGA.Tool
+AddReg    = UniCGA_HwProfileSettings, UniCGA_ControlPanel
+
+[UniCGA.Miniport]
+unicga.sys
+
+[UniCGA.Display]
+unicga.dll
+
+; Chooses colours and desktop size (Start > Run > uniconfig, or Control Panel).
+[UniCGA.Tool]
+uniconfig.exe
+uniconfig.cpl
+
+[UniCGA.SoftwareSettings]
+AddReg = UniCGA_SoftwareDeviceSettings
+
+; 32 bits per pixel: true colour, dithered to what the card can show.
+[UniCGA_SoftwareDeviceSettings]
+HKR,, InstalledDisplayDrivers,     %REG_MULTI_SZ%, unicga
+HKR,, VgaCompatible,               %REG_DWORD%,    0
+HKR,, DefaultSettings.BitsPerPel,  %REG_DWORD%,    32
+HKR,, DefaultSettings.XResolution, %REG_DWORD%,    640
+HKR,, DefaultSettings.YResolution, %REG_DWORD%,    480
+HKR,, DefaultSettings.VRefresh,    %REG_DWORD%,    60
+
+; The mode also goes in the current hardware profile. When videoprt maps the
+; adapter to the legacy Services\unicga\Device0 key (as on an adapter that had
+; another driver before), XP reads the mode from the hardware profile; with no
+; mode there it asks for 640x480, which this driver does not have, and falls
+; back to the standard VGA driver.
+[UniCGA_HwProfileSettings]
+HKLM,"%HwProfile%", DefaultSettings.BitsPerPel,  %REG_DWORD%, 32
+HKLM,"%HwProfile%", DefaultSettings.XResolution, %REG_DWORD%, 640
+HKLM,"%HwProfile%", DefaultSettings.YResolution, %REG_DWORD%, 480
+HKLM,"%HwProfile%", DefaultSettings.VRefresh,    %REG_DWORD%, 60
+
+; Control Panel category 1: Appearance and Themes in XP, Appearance and
+; Personalization in Vista and 7. Windows 2000 has no categories.
+[UniCGA_ControlPanel]
+HKLM,"%CplCategory%\{305CA226-D286-468e-B848-2B2E8E697B74} 2", "%11%\uniconfig.cpl", %REG_DWORD%, 1
+HKLM,"%CplCategory%\System.ControlPanel.Category", "%11%\uniconfig.cpl", %REG_DWORD%, 1
+
+[UniCGA.Services]
+AddService = unicga, 0x00000002, UniCGA_Service_Inst, UniCGA_EventLog_Inst
+
+[UniCGA_Service_Inst]
+ServiceType    = 1                  ; SERVICE_KERNEL_DRIVER
+StartType      = 3                  ; SERVICE_DEMAND_START (started by PnP)
+ErrorControl   = 0
+LoadOrderGroup = Video
+ServiceBinary  = %12%\unicga.sys
+
+[UniCGA_EventLog_Inst]
+AddReg = UniCGA_EventLog_AddReg
+
+[UniCGA_EventLog_AddReg]
+HKR,, EventMessageFile, %REG_EXPAND_SZ%, "%%SystemRoot%%\System32\IoLogMsg.dll;%%SystemRoot%%\System32\drivers\unicga.sys"
+HKR,, TypesSupported,   %REG_DWORD%,     7
+
+[Strings]
+Provider          = "UniCGA Project"
+Mfg               = "UniCGA"
+UniCGA.DeviceDesc = "UniCGA - CGA, scrolling 640x480 desktop"
+DiskName          = "UniCGA Driver Disk"
+HwProfile         = "SYSTEM\CurrentControlSet\Hardware Profiles\Current\System\CurrentControlSet\Services\unicga\Device0"
+CplCategory       = "SOFTWARE\Microsoft\Windows\CurrentVersion\Control Panel\Extended Properties"
+
+REG_SZ        = 0x00000000
+REG_MULTI_SZ  = 0x00010000
+REG_EXPAND_SZ = 0x00020000
+REG_BINARY    = 0x00000001
+REG_DWORD     = 0x00010001

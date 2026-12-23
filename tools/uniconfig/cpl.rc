@@ -1,0 +1,13 @@
+#include <windows.h>
+#include "cplres.h"
+
+IDI_CPL ICON "..\\setup\\prevga.ico"
+/* Number 2: the place Windows looks in a DLL. */
+2 24 "cpl.manifest"
+
+STRINGTABLE
+BEGIN
+    IDS_NAME "PreVGA UniConfig"
+    IDS_INFO "Changes the colors and desktop size of the PreVGA driver."     /* 63 at most on NT 3.x */
+    IDS_SIZE "Changes the desktop size of the PreVGA driver."                /* NT 3.x */
+END

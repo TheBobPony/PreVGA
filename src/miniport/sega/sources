@@ -1,0 +1,21 @@
+# UniSEGA: the UniEGA source built with UNISEGA defined.
+TARGETNAME=unisega
+TARGETTYPE=MINIPORT
+TARGETPATH=obj
+
+TARGETLIBS=$(DDK_LIB_PATH)\videoprt.lib
+
+# NT 4.0 has no /GS cookie support in the kernel.
+BUFFER_OVERFLOW_CHECKS=0
+MSC_WARNING_LEVEL=/W3
+
+C_DEFINES=$(C_DEFINES) -DUNISEGA
+SOURCES=..\uniega.c
+
+!if defined(UNIEGA_TEST480)
+C_DEFINES=$(C_DEFINES) -DUNIEGA_TEST480
+!endif
+
+!if defined(UNIEGA_DEBUG)
+C_DEFINES=$(C_DEFINES) -DUNIEGA_VBOXLOG
+!endif

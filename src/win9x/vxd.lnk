@@ -1,0 +1,8 @@
+# Open Watcom linker file: prevga.vxd
+format windows vxd dynamic
+option quiet
+option nodefaultlibs
+segment '_LTEXT' preload nondiscardable
+file vxd.obj
+export PREVGA_DDB.1
+name prevga.vxd

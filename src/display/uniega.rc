@@ -1,0 +1,78 @@
+#include <windows.h>
+
+/*
+ * Default metrics table. On NT 3.x/4.0, USER loads RCDATA 1 from the display
+ * driver and builds the base system metrics (border sizes and the values
+ * derived from them) out of it. Without it every metric is garbage, window
+ * rectangles are invalid and no window ever paints. Values match NT's own
+ * VGA display driver (vga.dll); each entry is a 16-bit WORD.
+ */
+#ifdef UNIEGA_NT3
+/* The rest, and the values for small desktops: display3x\res3.c. */
+1 RCDATA
+BEGIN
+    17, 17, 2, 2, 1, 1, 0, 1, 1
+END
+#else
+1 RCDATA
+BEGIN
+    17, 17, 2, 2, 1, 1, 0, 1, 1
+END
+#endif
+
+#if defined(UNIHERC)
+#define DRV_DESC "UniHerc display driver (Hercules 720x348 black and white)"
+#define DRV_FILE "uniherc.dll"
+#define DRV_PROD "UniHerc"
+#elif defined(UNIMDA)
+#define DRV_DESC "UniMDA display driver (MDA 80x25 text)"
+#define DRV_FILE "unimda.dll"
+#define DRV_PROD "UniMDA"
+#elif defined(UNIPCP)
+#define DRV_DESC "UniPCP display driver (Plantronics ColorPlus 640x200, 4 colors)"
+#define DRV_FILE "unipcp.dll"
+#define DRV_PROD "UniPCP"
+#elif defined(UNITGA)
+#define DRV_DESC "UniTGA display driver (Tandy 640x200, 4 colors)"
+#define DRV_FILE "unitga.dll"
+#define DRV_PROD "UniTGA"
+#elif defined(UNISEGA)
+#define DRV_DESC "UniSEGA display driver (SuperEGA 640x480x16)"
+#define DRV_FILE "unisega.dll"
+#define DRV_PROD "UniSEGA"
+#elif defined(UNICGA)
+#define DRV_DESC "UniCGA display driver (CGA 640x200 black and white)"
+#define DRV_FILE "unicga.dll"
+#define DRV_PROD "UniCGA"
+#else
+#define DRV_DESC "UniEGA display driver (EGA 640x350x16)"
+#define DRV_FILE "uniega.dll"
+#define DRV_PROD "UniEGA"
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     1,0,0,0
+PRODUCTVERSION  1,0,0,0
+FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
+FILEFLAGS       0
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_DRV
+FILESUBTYPE     VFT2_DRV_DISPLAY
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", DRV_DESC
+            VALUE "FileVersion",     "1.0"
+            VALUE "InternalName",    DRV_FILE
+            VALUE "OriginalFilename",DRV_FILE
+            VALUE "ProductName",     DRV_PROD
+            VALUE "ProductVersion",  "1.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

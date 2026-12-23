@@ -1,0 +1,455 @@
+;-----------------------------------------------------------------------
+; PreVGA display drivers for Windows NT 3.1, 3.5 and 3.51
+;
+; Install: run setup.exe on the disc, or by hand:
+;   NT 3.5/3.51: Control Panel > Display > Change Display Type >
+;                Display Type: Change > Other..., and enter this folder.
+;   NT 3.1:      Windows NT Setup > Options > Change System Settings >
+;                Display: "Other (Requires disk from manufacturer)".
+;
+; Script format: the Windows NT 3.x Setup INF language (OptionType VIDEO).
+;-----------------------------------------------------------------------
+
+[Identification]
+    OptionType = VIDEO
+
+[LanguagesSupported]
+    ENG
+
+; Option = Miniport driver, BitsPerPel, XResolution, YResolution, VRefresh, Interlaced
+[Options]
+    "UniEGA 640x480" = uniega, 4, 640, 480, 60, 0
+    "UniEGA 640x350" = uniega, 4, 640, 350, 60, 0
+    "UniSEGA 640x480" = unisega, 4, 640, 480, 60, 0
+    "UniCGA 640x480" = unicga, 4, 640, 480, 60, 0
+    "UniCGA 640x200" = unicga, 4, 640, 200, 60, 0
+    "UniPCP 640x480" = unipcp, 4, 640, 480, 60, 0
+    "UniPCP 640x200" = unipcp, 4, 640, 200, 60, 0
+    "UniTGA 640x480" = unitga, 4, 640, 480, 60, 0
+    "UniTGA 640x200" = unitga, 4, 640, 200, 60, 0
+    "UniHerc 720x480" = uniherc, 4, 720, 480, 60, 0
+    "UniHerc 720x348" = uniherc, 4, 720, 348, 60, 0
+    "UniMDA 640x480" = unimda, 4, 640, 480, 60, 0
+
+[MapOfOptions]
+    "UniEGA 640x480" = "UniEGA 640x480"
+    "UniEGA 640x350" = "UniEGA 640x350"
+    "UniSEGA 640x480" = "UniSEGA 640x480"
+    "UniCGA 640x480" = "UniCGA 640x480"
+    "UniCGA 640x200" = "UniCGA 640x200"
+    "UniPCP 640x480" = "UniPCP 640x480"
+    "UniPCP 640x200" = "UniPCP 640x200"
+    "UniTGA 640x480" = "UniTGA 640x480"
+    "UniTGA 640x200" = "UniTGA 640x200"
+    "UniHerc 720x480" = "UniHerc 720x480"
+    "UniHerc 720x348" = "UniHerc 720x348"
+    "UniMDA 640x480" = "UniMDA 640x480"
+
+; Miniport = Type, Group, ErrorControl, Tag, InstalledDisplays, VgaCompatible,
+;            EventMessageFile, TypesSupported
+[MiniportDrivers]
+    uniega = !SERVICE_KERNEL_DRIVER, Video, !SERVICE_ERROR_IGNORE, 12, {uniega}, 0, %SystemRoot%\System32\IoLogMsg.dll, 7
+    unisega = !SERVICE_KERNEL_DRIVER, Video, !SERVICE_ERROR_IGNORE, 12, {unisega}, 0, %SystemRoot%\System32\IoLogMsg.dll, 7
+    unicga = !SERVICE_KERNEL_DRIVER, Video, !SERVICE_ERROR_IGNORE, 12, {unicga}, 0, %SystemRoot%\System32\IoLogMsg.dll, 7
+    unipcp = !SERVICE_KERNEL_DRIVER, Video, !SERVICE_ERROR_IGNORE, 12, {unipcp}, 0, %SystemRoot%\System32\IoLogMsg.dll, 7
+    unitga = !SERVICE_KERNEL_DRIVER, Video, !SERVICE_ERROR_IGNORE, 12, {unitga}, 0, %SystemRoot%\System32\IoLogMsg.dll, 7
+    uniherc = !SERVICE_KERNEL_DRIVER, Video, !SERVICE_ERROR_IGNORE, 12, {uniherc}, 0, %SystemRoot%\System32\IoLogMsg.dll, 7
+    unimda = !SERVICE_KERNEL_DRIVER, Video, !SERVICE_ERROR_IGNORE, 12, {unimda}, 0, %SystemRoot%\System32\IoLogMsg.dll, 7
+
+[OptionsTextENG]
+    "UniEGA 640x480" = "UniEGA - EGA, scrolling 640x480 desktop"
+    "UniEGA 640x350" = "UniEGA - EGA, plain 640x350 desktop"
+    "UniSEGA 640x480" = "UniSEGA - SuperEGA, 640x480, 16 colors"
+    "UniCGA 640x480" = "UniCGA - CGA, scrolling 640x480 desktop"
+    "UniCGA 640x200" = "UniCGA - CGA, plain 640x200 desktop"
+    "UniPCP 640x480" = "UniPCP - ColorPlus, scrolling 640x480 desktop"
+    "UniPCP 640x200" = "UniPCP - ColorPlus, plain 640x200 desktop"
+    "UniTGA 640x480" = "UniTGA - Tandy, scrolling 640x480 desktop"
+    "UniTGA 640x200" = "UniTGA - Tandy, plain 640x200 desktop"
+    "UniHerc 720x480" = "UniHerc - Hercules, scrolling 720x480 desktop"
+    "UniHerc 720x348" = "UniHerc - Hercules, plain 720x348 desktop"
+    "UniMDA 640x480" = "UniMDA - MDA text mode, scrolling 640x480 desktop"
+
+;-----------------------------------------------------------------------
+; Identify: tell Setup what kind of option this INF installs.
+;-----------------------------------------------------------------------
+[Identify]
+    read-syms Identification
+    set Status     = STATUS_SUCCESSFUL
+    set Identifier = $(OptionType)
+    set Media      = #("Source Media Descriptions", 1, 1)
+    Return $(Status) $(Identifier) $(Media)
+
+;-----------------------------------------------------------------------
+; ReturnOptions: list of options and their text for language $($0).
+;-----------------------------------------------------------------------
+[ReturnOptions]
+    set Status         = STATUS_FAILED
+    set OptionList     = {}
+    set OptionTextList = {}
+    set LanguageList = ^(LanguagesSupported, 1)
+    Ifcontains(i) $($0) in $(LanguageList)
+        set OptionList     = ^(Options, 0)
+        set OptionTextList = ^(OptionsText$($0), 1)
+        set Status         = STATUS_SUCCESSFUL
+    else
+        set Status = STATUS_NOLANGUAGE
+    endif
+    Return $(Status) $(OptionList) $(OptionTextList)
+
+;-----------------------------------------------------------------------
+; MapToSupportedOption: map a detected option onto one of ours.
+;-----------------------------------------------------------------------
+[MapToSupportedOption]
+    set Status       = STATUS_FAILED
+    set MappedOption = $($0)
+    set OptionList = ^(MapOfOptions, 0)
+    ifcontains $($0) in $(OptionList)
+        set MappedOption = #(MapOfOptions, $($0), 1)
+    endif
+    set Status = STATUS_SUCCESSFUL
+    Return $(Status) $(MappedOption)
+
+[ServicesEntry]
+    CurrentEntry = "" ? $(!LIBHANDLE) GetDevicemapValue Video \Device\Video0
+
+;-----------------------------------------------------------------------
+; InstallOption: copy the files and create the service.
+;   $($0) language, $($1) option, $($2) source directory,
+;   $($3) AddCopy, $($4) DoCopy, $($5) DoConfig (YES | NO)
+;-----------------------------------------------------------------------
+[InstallOption]
+    set Status       = STATUS_FAILED
+    set DrivesToFree = {}
+    set Option   = $($1)
+    set SrcDir   = $($2)
+    set AddCopy  = $($3)
+    set DoCopy   = $($4)
+    set DoConfig = $($5)
+
+    set LanguageList = ^(LanguagesSupported, 1)
+    Ifcontains(i) $($0) in $(LanguageList)
+    else
+        set Status = STATUS_NOLANGUAGE
+        goto finish_InstallOption
+    endif
+    read-syms Strings$($0)
+
+    set OptionList = ^(Options, 0)
+    ifcontains $(Option) in $(OptionList)
+    else
+        goto finish_InstallOption
+    endif
+    set OptionList = ""
+
+    set MiniportDriver    = #(Options, $(Option), 1)
+    set BitsPerPel        = #(Options, $(Option), 2)
+    set XResolution       = #(Options, $(Option), 3)
+    set YResolution       = #(Options, $(Option), 4)
+    set VRefresh          = #(Options, $(Option), 5)
+    set Interlaced        = #(Options, $(Option), 6)
+
+    set Type              = $(#(MiniportDrivers, $(MiniportDriver), 1))
+    set Group             =   #(MiniportDrivers, $(MiniportDriver), 2)
+    set ErrorControl      = $(#(MiniportDrivers, $(MiniportDriver), 3))
+    set Tag               =   #(MiniportDrivers, $(MiniportDriver), 4)
+    set InstalledDisplays =   #(MiniportDrivers, $(MiniportDriver), 5)
+    set VgaCompatible     =   #(MiniportDrivers, $(MiniportDriver), 6)
+    set EventMessageFile  =   #(MiniportDrivers, $(MiniportDriver), 7)
+    set TypesSupported    =   #(MiniportDrivers, $(MiniportDriver), 8)
+
+    read-syms ServicesEntry
+    detect    ServicesEntry
+
+    ifstr(i) $(AddCopy) == "YES"
+        shell "subroutn.inf" DoAskSourceEx $(SrcDir) $(String2)
+        ifint $($ShellCode) != $(!SHELL_CODE_OK)
+            Debug-Output "PREVGA: shelling DoAskSourceEx failed"
+            goto finish_InstallOption
+        endif
+        ifstr(i) $($R0) == STATUS_SUCCESSFUL
+            set SrcDir = $($R1)
+            ifstr(i) $($R2) != ""
+                set DrivesToFree = >($(DrivesToFree), $($R2))
+            endif
+        else
+            goto finish_InstallOption
+        endif
+
+        install Install-AddCopyOption
+        ifstr(i) $(STF_INSTALL_OUTCOME) != "STF_SUCCESS"
+            Debug-Output "PREVGA: adding files to the copy list failed"
+            goto finish_InstallOption
+        endif
+    endif
+
+    ifstr(i) $(DoCopy) == "YES"
+        read-syms ProgressCopy$($0)
+        install Install-DoCopyOption
+        ifstr(i) $(STF_INSTALL_OUTCOME) == "STF_FAILURE"
+            Debug-Output "PREVGA: copying files failed"
+            goto finish_InstallOption
+        else-ifstr(i) $(STF_INSTALL_OUTCOME) == "STF_USERQUIT"
+            set Status = STATUS_USERCANCEL
+            goto finish_InstallOption
+        endif
+    endif
+
+    ifstr(i) $(DoConfig) == "YES"
+        shell "registry.inf" CheckSetupModify
+        ifint $($ShellCode) != $(!SHELL_CODE_OK)
+            goto finish_InstallOption
+        endif
+        ifstr(i) $($R0) != STATUS_SUCCESSFUL
+            goto finish_InstallOption
+        endif
+
+        set ServiceNode   = $(MiniportDriver)
+        set ServiceBinary = %SystemRoot%\System32\drivers\#(Files-DisplayMiniportDrivers, $(MiniportDriver), 2)
+
+        set ServicesValues = { +
+            {Type,           0, $(!REG_VT_DWORD),     $(Type)                  }, +
+            {Start,          0, $(!REG_VT_DWORD),     $(!SERVICE_SYSTEM_START) }, +
+            {Group,          0, $(!REG_VT_SZ),        $(Group)                 }, +
+            {ErrorControl,   0, $(!REG_VT_DWORD),     $(ErrorControl)          }, +
+            {Tag,            0, $(!REG_VT_DWORD),     $(Tag)                   }, +
+            {BinaryPathName, 0, $(!REG_VT_EXPAND_SZ), $(ServiceBinary)         }  +
+            }
+        set ParametersValues = { +
+            {InstalledDisplayDrivers,     0, $(!REG_VT_MULTI_SZ), $(InstalledDisplays) }, +
+            {VgaCompatible,               0, $(!REG_VT_DWORD),    $(VgaCompatible)     }, +
+            {DefaultSettings.BitsPerPel,  0, $(!REG_VT_DWORD),    $(BitsPerPel)        }, +
+            {DefaultSettings.XResolution, 0, $(!REG_VT_DWORD),    $(XResolution)       }, +
+            {DefaultSettings.YResolution, 0, $(!REG_VT_DWORD),    $(YResolution)       }  +
+            }
+        ifstr(i) $(VRefresh) != ""
+            set ParametersValues = >($(ParametersValues), {DefaultSettings.VRefresh, 0, $(!REG_VT_DWORD), $(VRefresh)})
+        endif
+        ifstr(i) $(Interlaced) != ""
+            set ParametersValues = >($(ParametersValues), {DefaultSettings.Interlaced, 0, $(!REG_VT_DWORD), $(Interlaced)})
+        endif
+        set DeviceValues   = {}
+        set EventLogValues = { +
+            {EventMessageFile, 0, $(!REG_VT_EXPAND_SZ), $(EventMessageFile) }, +
+            {TypesSupported,   0, $(!REG_VT_DWORD),     $(TypesSupported)   }  +
+            }
+
+        shell "registry.inf" MakeServicesEntry $(ServiceNode) +
+                                               $(ServicesValues) +
+                                               $(ParametersValues) +
+                                               $(DeviceValues) +
+                                               $(EventLogValues) +
+                                               Device0
+        ifint $($ShellCode) != $(!SHELL_CODE_OK)
+            Debug-Output "PREVGA: couldn't run MakeServicesEntry in registry.inf"
+            goto finish_InstallOption
+        endif
+        ifstr(i) $($R0) != STATUS_SUCCESSFUL
+            Debug-Output "PREVGA: MakeServicesEntry failed"
+            goto finish_InstallOption
+        endif
+
+    ; Smaller system fonts for desktops of less than 480 lines. The names of the
+    ; old ones are kept in HKLM\Software\PreVGA\Fonts, as setup.exe does.
+        set FontSystem = ""
+        set FontFixed  = ""
+        ifstr(i) $(YResolution) == 350
+            set FontSystem = pvsys12.fon
+            set FontFixed  = pvfix12.fon
+        else-ifstr(i) $(YResolution) == 348
+            set FontSystem = pvsys12.fon
+            set FontFixed  = pvfix12.fon
+        else-ifstr(i) $(YResolution) == 200
+            set FontSystem = pvsys8.fon
+            set FontFixed  = pvfix8.fon
+        endif
+        shell "" SetFonts $(FontSystem) $(FontFixed)
+        ifint $($ShellCode) != $(!SHELL_CODE_OK)
+            Debug-Output "PREVGA: setting the fonts failed"
+            goto errorconfig
+        endif
+        ifstr(i) $($R0) != STATUS_SUCCESSFUL
+            goto errorconfig
+        endif
+
+        ; Disable the previous display miniport (the VGA one stays: it is the
+        ; fallback for "[VGA mode]" in boot.ini).
+        ifstr(i) $(CurrentEntry) != $(MiniportDriver)
+            ifstr(i) $(CurrentEntry) != VGA
+                ifstr(i) $(CurrentEntry) != ""
+                    shell "registry.inf" ModifyServicesEntry $(CurrentEntry) $(!SERVICE_DISABLED)
+                    ifint $($ShellCode) != $(!SHELL_CODE_OK)
+                        goto errorconfig
+                    endif
+                endif
+            endif
+        endif
+        goto configdone
+
+errorconfig = +
+        ifstr(i) $(CurrentEntry) != $(MiniportDriver)
+            shell "registry.inf" ModifyServicesEntry $(MiniportDriver) $(!SERVICE_DISABLED)
+            ifstr(i) $(CurrentEntry) != ""
+                shell "registry.inf" ModifyServicesEntry $(CurrentEntry) $(!SERVICE_SYSTEM_START)
+            endif
+        endif
+        goto finish_InstallOption
+
+configdone = +
+    endif
+
+    set Status = STATUS_SUCCESSFUL
+
+finish_InstallOption = +
+    ForListDo $(DrivesToFree)
+        LibraryProcedure STATUS,$(!LIBHANDLE), DeleteNetConnection $($) "TRUE"
+    EndForListDo
+    Return $(Status)
+
+;-----------------------------------------------------------------------
+; SetFonts: $($0) and $($1) are the new system and fixed font, or "" for
+; the ones Windows had before.
+;-----------------------------------------------------------------------
+[FontConstants]
+    MaskAllAccess = 33554432
+    RegLastError  = $(!REG_ERROR_SUCCESS)
+    Ours          = {pvsys12.fon, pvfix12.fon, pvsys8.fon, pvfix8.fon}
+    GreKey        = "Software\Microsoft\Windows NT\CurrentVersion\GRE_Initialize"
+
+[SetFonts]
+    set Status = STATUS_FAILED
+    read-syms FontConstants
+    OpenRegKey $(!REG_H_LOCAL) "" $(GreKey) $(MaskAllAccess) KeyGre
+    ifint $(RegLastError) != $(!REG_ERROR_SUCCESS)
+        Debug-Output "PREVGA: cannot open GRE_Initialize"
+        goto finish_SetFonts
+    endif
+    shell "registry.inf" CreateKey $(!REG_H_LOCAL) {{"Software\PreVGA",0,GenericClass},{"Fonts",0,GenericClass}} {}
+    ifstr(i) $($R0) != STATUS_SUCCESSFUL
+        CloseRegKey $(KeyGre)
+        goto finish_SetFonts
+    endif
+    set KeyOld = $($R1)
+
+    set Name  = "FONTS.FON"
+    set New   = $($0)
+    set Usual = vgasys.fon
+nextfont = +
+    set RegLastError = $(!REG_ERROR_SUCCESS)
+    set NowInfo = {}
+    GetRegValue $(KeyGre) $(Name) NowInfo
+    ifint $(RegLastError) == $(!REG_ERROR_SUCCESS)
+        set Now = *($(NowInfo), 4)
+        ifcontains(i) $(Now) in $(Ours)
+            ifstr(i) $(New) == ""
+                set New = $(Usual)
+                GetRegValue $(KeyOld) $(Name) OldInfo
+                ifint $(RegLastError) == $(!REG_ERROR_SUCCESS)
+                    set New = *($(OldInfo), 4)
+                endif
+            endif
+        else-ifstr(i) $(New) != ""
+            set ValueInfo = {$(Name), 0, $(!REG_VT_SZ), $(Now)}
+            SetRegValue $(KeyOld) $(ValueInfo)
+        endif
+        ifstr(i) $(New) != ""
+            set ValueInfo = {$(Name), 0, $(!REG_VT_SZ), $(New)}
+            SetRegValue $(KeyGre) $(ValueInfo)
+        endif
+    endif
+    ifstr(i) $(Name) == "FONTS.FON"
+        set Name  = "FIXEDFON.FON"
+        set New   = $($1)
+        set Usual = vgafix.fon
+        goto nextfont
+    endif
+    CloseRegKey $(KeyOld)
+    CloseRegKey $(KeyGre)
+    set Status = STATUS_SUCCESSFUL
+finish_SetFonts = +
+    Return $(Status)
+
+[Install-AddCopyOption]
+    set STF_VITAL = ""
+    AddSectionKeyFileToCopyList Files-DisplayMiniportDrivers +
+                                $(MiniportDriver) +
+                                $(SrcDir) +
+                                $(!STF_WINDOWSSYSPATH)\drivers
+    ForListDo $(InstalledDisplays)
+        AddSectionKeyFileToCopyList Files-DisplayDLLs +
+                                    $($) +
+                                    $(SrcDir) +
+                                    $(!STF_WINDOWSSYSPATH)
+    EndForListDo
+    ; These two have only one desktop size, so there is nothing to choose.
+    ifstr(i) $(MiniportDriver) == unisega
+        exit
+    endif
+    ifstr(i) $(MiniportDriver) == unimda
+        exit
+    endif
+    AddSectionKeyFileToCopyList Files-Tools +
+                                program +
+                                $(SrcDir) +
+                                $(!STF_WINDOWSSYSPATH)
+    AddSectionKeyFileToCopyList Files-Tools +
+                                panel +
+                                $(SrcDir) +
+                                $(!STF_WINDOWSSYSPATH)
+    ; Windows keeps the fonts it uses open, so leave the ones that are there.
+    set STF_OVERWRITE = NEVER
+    AddSectionFilesToCopyList Files-Fonts +
+                              $(SrcDir) +
+                              $(!STF_WINDOWSSYSPATH)
+    exit
+
+[Install-DoCopyOption]
+    CopyFilesInCopyList
+    exit
+
+[ProgressCopyENG]
+    ProCaption   = "Windows NT Setup"
+    ProCancel    = "Cancel"
+    ProCancelMsg = "The PreVGA display driver is not completely installed. "+
+                   "Are you sure you want to cancel copying files?"
+    ProCancelCap = "Setup Message"
+    ProText1     = "Copying:"
+    ProText2     = "To:"
+
+[StringsENG]
+    String1 = "Display"
+    String2 = "Please enter the full path to the PreVGA display driver "+
+              "files. Then choose Continue."
+
+[Source Media Descriptions]
+    1 = "PreVGA Driver Disk", TAGFILE = disk1
+
+; PreVGA UniConfig and its Control Panel item
+[Files-Tools]
+    program = 1, uniconfg.exe, SIZE=7000
+    panel   = 1, uniconfg.cpl, SIZE=6000
+
+; System fonts for desktops of less than 480 lines
+[Files-Fonts]
+    1, pvsys12.fon, SIZE=4192
+    1, pvfix12.fon, SIZE=4160
+    1, pvsys8.fon, SIZE=3264
+    1, pvfix8.fon, SIZE=3264
+
+[Files-DisplayDLLs]
+    uniega = 1, uniega.dll, SIZE=20000
+    unisega = 1, unisega.dll, SIZE=20000
+    unicga = 1, unicga.dll, SIZE=20000
+    unipcp = 1, unipcp.dll, SIZE=20000
+    unitga = 1, unitga.dll, SIZE=20000
+    uniherc = 1, uniherc.dll, SIZE=20000
+    unimda = 1, unimda.dll, SIZE=20000
+
+[Files-DisplayMiniportDrivers]
+    uniega = 1, uniega.sys, SIZE=10000
+    unisega = 1, unisega.sys, SIZE=10000
+    unicga = 1, unicga.sys, SIZE=10000
+    unipcp = 1, unipcp.sys, SIZE=10000
+    unitga = 1, unitga.sys, SIZE=10000
+    uniherc = 1, uniherc.sys, SIZE=10000
+    unimda = 1, unimda.sys, SIZE=10000

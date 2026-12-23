@@ -1,0 +1,114 @@
+; UniSEGA - SuperEGA display driver for Windows 2000, XP, Vista and 7 (x86)
+;
+; An EGA without a clock for 640x480 shows 350 lines of the desktop, around the mouse.
+;
+; Install: run setup.exe on the disc, or
+;          Device Manager > Display adapters > (your adapter) > Update Driver >
+;          "Install from a list or specific location" > "Don't search" >
+;          Have Disk, point at the folder holding this file.
+;
+; Binds to any VGA-compatible display adapter (PCI class 0300 or the PnP-BIOS
+; VGA device), runs it in 640x480 with 16 colours.
+
+[Version]
+Signature = "$Windows NT$"
+Class     = Display
+ClassGUID = {4D36E968-E325-11CE-BFC1-08002BE10318}
+Provider  = %Provider%
+DriverVer = 12/23/2026, 1.0.0.0
+
+[DestinationDirs]
+DefaultDestDir  = 11
+UniSEGA.Miniport = 12
+UniSEGA.Display  = 11
+UniSEGA.Tool     = 11
+
+[SourceDisksNames]
+1 = %DiskName%,,,
+
+[SourceDisksFiles]
+unisega.sys = 1
+unisega.dll = 1
+uniconfig.exe = 1
+uniconfig.cpl = 1
+
+[Manufacturer]
+%Mfg% = Mfg
+
+[Mfg]
+%UniSEGA.DeviceDesc% = UniSEGA, PCI\CC_0300
+%UniSEGA.DeviceDesc% = UniSEGA, *PNP0900
+
+[UniSEGA]
+CopyFiles = UniSEGA.Miniport, UniSEGA.Display, UniSEGA.Tool
+AddReg    = UniSEGA_HwProfileSettings, UniSEGA_ControlPanel
+
+[UniSEGA.Miniport]
+unisega.sys
+
+[UniSEGA.Display]
+unisega.dll
+
+; Chooses colours and desktop size (Start > Run > uniconfig, or Control Panel).
+[UniSEGA.Tool]
+uniconfig.exe
+uniconfig.cpl
+
+[UniSEGA.SoftwareSettings]
+AddReg = UniSEGA_SoftwareDeviceSettings
+
+; 32 bits per pixel: true colour, dithered to what the card can show.
+[UniSEGA_SoftwareDeviceSettings]
+HKR,, InstalledDisplayDrivers,     %REG_MULTI_SZ%, unisega
+HKR,, VgaCompatible,               %REG_DWORD%,    0
+HKR,, DefaultSettings.BitsPerPel,  %REG_DWORD%,    32
+HKR,, DefaultSettings.XResolution, %REG_DWORD%,    640
+HKR,, DefaultSettings.YResolution, %REG_DWORD%,    480
+HKR,, DefaultSettings.VRefresh,    %REG_DWORD%,    60
+
+; The mode also goes in the current hardware profile. When videoprt maps the
+; adapter to the legacy Services\unisega\Device0 key (as on an adapter that had
+; another driver before), XP reads the mode from the hardware profile; with no
+; mode there it picks one itself.
+[UniSEGA_HwProfileSettings]
+HKLM,"%HwProfile%", DefaultSettings.BitsPerPel,  %REG_DWORD%, 32
+HKLM,"%HwProfile%", DefaultSettings.XResolution, %REG_DWORD%, 640
+HKLM,"%HwProfile%", DefaultSettings.YResolution, %REG_DWORD%, 480
+HKLM,"%HwProfile%", DefaultSettings.VRefresh,    %REG_DWORD%, 60
+
+; Control Panel category 1: Appearance and Themes in XP, Appearance and
+; Personalization in Vista and 7. Windows 2000 has no categories.
+[UniSEGA_ControlPanel]
+HKLM,"%CplCategory%\{305CA226-D286-468e-B848-2B2E8E697B74} 2", "%11%\uniconfig.cpl", %REG_DWORD%, 1
+HKLM,"%CplCategory%\System.ControlPanel.Category", "%11%\uniconfig.cpl", %REG_DWORD%, 1
+
+[UniSEGA.Services]
+AddService = unisega, 0x00000002, UniSEGA_Service_Inst, UniSEGA_EventLog_Inst
+
+[UniSEGA_Service_Inst]
+ServiceType    = 1                  ; SERVICE_KERNEL_DRIVER
+StartType      = 3                  ; SERVICE_DEMAND_START (started by PnP)
+ErrorControl   = 0
+LoadOrderGroup = Video
+ServiceBinary  = %12%\unisega.sys
+
+[UniSEGA_EventLog_Inst]
+AddReg = UniSEGA_EventLog_AddReg
+
+[UniSEGA_EventLog_AddReg]
+HKR,, EventMessageFile, %REG_EXPAND_SZ%, "%%SystemRoot%%\System32\IoLogMsg.dll;%%SystemRoot%%\System32\drivers\unisega.sys"
+HKR,, TypesSupported,   %REG_DWORD%,     7
+
+[Strings]
+Provider          = "UniSEGA Project"
+Mfg               = "UniSEGA"
+UniSEGA.DeviceDesc = "UniSEGA - SuperEGA, 640x480, 16 colors"
+DiskName          = "UniSEGA Driver Disk"
+HwProfile         = "SYSTEM\CurrentControlSet\Hardware Profiles\Current\System\CurrentControlSet\Services\unisega\Device0"
+CplCategory       = "SOFTWARE\Microsoft\Windows\CurrentVersion\Control Panel\Extended Properties"
+
+REG_SZ        = 0x00000000
+REG_MULTI_SZ  = 0x00010000
+REG_EXPAND_SZ = 0x00020000
+REG_BINARY    = 0x00000001
+REG_DWORD     = 0x00010001

@@ -1,0 +1,707 @@
+; PreVGA display drivers for Windows NT 4.0, all cards
+;
+; Install: run setup.exe on the disc, or
+;          Control Panel > Display > Settings > Display Type > Change >
+;          Have Disk, point at the folder holding this file.
+
+[Version]
+Signature="$CHICAGO$"
+Provider=%Provider%
+LayoutFile=layout.inf
+Class=Display
+
+[DestinationDirs]
+DefaultDestDir   = 11
+UniEGA.Miniport  = 12
+UniEGA.Display   = 11
+UniEGA.Inf       = 17
+UniSEGA.Miniport  = 12
+UniSEGA.Display   = 11
+UniSEGA.Inf       = 17
+UniCGA.Miniport  = 12
+UniCGA.Display   = 11
+UniCGA.Inf       = 17
+UniPCP.Miniport  = 12
+UniPCP.Display   = 11
+UniPCP.Inf       = 17
+UniTGA.Miniport  = 12
+UniTGA.Display   = 11
+UniTGA.Inf       = 17
+UniHerc.Miniport  = 12
+UniHerc.Display   = 11
+UniHerc.Inf       = 17
+UniMDA.Miniport  = 12
+UniMDA.Display   = 11
+UniMDA.Inf       = 17
+PreVGA.Tool       = 11
+
+[SourceDisksNames]
+1 = %DiskName%,,,
+
+[SourceDisksFiles]
+uniega.sys = 1
+uniega.dll = 1
+prevga.inf = 1
+uniconfig.exe = 1
+uniconfig.cpl = 1
+unisega.sys = 1
+unisega.dll = 1
+unicga.sys = 1
+unicga.dll = 1
+unipcp.sys = 1
+unipcp.dll = 1
+unitga.sys = 1
+unitga.dll = 1
+uniherc.sys = 1
+uniherc.dll = 1
+unimda.sys = 1
+unimda.dll = 1
+
+[Manufacturer]
+%Mfg% = Mfg
+
+[Mfg]
+%UniEGA.DeviceDesc% = UniEGA
+%UniEGA350.DeviceDesc% = UniEGA350
+%UniSEGA.DeviceDesc% = UniSEGA
+%UniCGA.DeviceDesc% = UniCGA
+%UniCGA200.DeviceDesc% = UniCGA200
+%UniPCP.DeviceDesc% = UniPCP
+%UniPCP200.DeviceDesc% = UniPCP200
+%UniTGA.DeviceDesc% = UniTGA
+%UniTGA200.DeviceDesc% = UniTGA200
+%UniHerc.DeviceDesc% = UniHerc
+%UniHerc348.DeviceDesc% = UniHerc348
+%UniMDA.DeviceDesc% = UniMDA
+
+; Chooses colors and desktop size (Start > Run > uniconfig, or Control Panel).
+[PreVGA.Tool]
+uniconfig.exe
+uniconfig.cpl
+
+[UniEGA]
+CopyFiles = UniEGA.Miniport, UniEGA.Display, UniEGA.Inf, PreVGA.Tool
+
+[UniEGA.Miniport]
+uniega.sys
+
+[UniEGA.Display]
+uniega.dll
+
+[UniEGA.Inf]
+prevga.inf
+
+[UniEGA.SoftwareSettings]
+AddReg = UniEGA_SoftwareDeviceSettings, UniEGA_RunOnce
+
+; The Display applet sets NewDisplay (and RebootNecessary) after this INF runs,
+; and reopens itself at every logon until a mode is applied. The mode is right
+; already, so a one-time step at first logon clears them.
+
+[UniEGA_RunOnce]
+HKLM,"Software\Microsoft\Windows\CurrentVersion\RunOnce", UniEGAClearNewDisplay, %REG_SZ%, "rundll32.exe setupapi,InstallHinfSection UniEGA.ClearNewDisplay 128 %17%\prevga.inf"
+
+[UniEGA.ClearNewDisplay]
+DelReg = UniEGA_NewDisplayFlag
+
+[UniEGA_NewDisplayFlag]
+HKLM,"System\CurrentControlSet\Control\GraphicsDrivers\NewDisplay"
+HKLM,"System\CurrentControlSet\Control\GraphicsDrivers\RebootNecessary"
+
+[UniEGA_SoftwareDeviceSettings]
+; 640x480 at 60 Hz is the scrolling desktop. NT 4.0's Display applet rejects
+; modes under 640x480, so the driver lists the plain 640x350 desktop as
+; 640x481.
+HKR,, InstalledDisplayDrivers,     %REG_MULTI_SZ%, uniega
+HKR,, VgaCompatible,               %REG_DWORD%,    0
+HKR,, DefaultSettings.BitsPerPel,  %REG_DWORD%,    32
+HKR,, DefaultSettings.XResolution, %REG_DWORD%,    640
+HKR,, DefaultSettings.YResolution, %REG_DWORD%,    480
+HKR,, DefaultSettings.VRefresh,    %REG_DWORD%,    60
+; Same mode in the current hardware profile (HKEY_CURRENT_CONFIG), where NT 4.0
+; looks first at boot; without it the first boot reports "Invalid Display Settings".
+HKLM,"%HwProfile.uniega%", DefaultSettings.BitsPerPel,  %REG_DWORD%, 32
+HKLM,"%HwProfile.uniega%", DefaultSettings.XResolution, %REG_DWORD%, 640
+HKLM,"%HwProfile.uniega%", DefaultSettings.YResolution, %REG_DWORD%, 480
+HKLM,"%HwProfile.uniega%", DefaultSettings.VRefresh,    %REG_DWORD%, 60
+HKLM,"%HwProfile.uniega%", DefaultSettings.Flags,       %REG_DWORD%, 0
+HKLM,"%HwProfile.uniega%", DefaultSettings.XPanning,    %REG_DWORD%, 0
+HKLM,"%HwProfile.uniega%", DefaultSettings.YPanning,    %REG_DWORD%, 0
+
+; Plain 640x350 desktop: same files and service, other saved mode.
+
+[UniEGA350]
+CopyFiles = UniEGA.Miniport, UniEGA.Display, UniEGA.Inf, PreVGA.Tool
+
+[UniEGA350.SoftwareSettings]
+AddReg = UniEGA350_SoftwareDeviceSettings, UniEGA_RunOnce
+
+[UniEGA350_SoftwareDeviceSettings]
+HKR,, InstalledDisplayDrivers,     %REG_MULTI_SZ%, uniega
+HKR,, VgaCompatible,               %REG_DWORD%,    0
+HKR,, DefaultSettings.BitsPerPel,  %REG_DWORD%,    32
+HKR,, DefaultSettings.XResolution, %REG_DWORD%,    640
+HKR,, DefaultSettings.YResolution, %REG_DWORD%,    481
+HKR,, DefaultSettings.VRefresh,    %REG_DWORD%,    60
+; Same mode in the current hardware profile (HKEY_CURRENT_CONFIG), where NT 4.0
+; looks first at boot; without it the first boot reports "Invalid Display Settings".
+HKLM,"%HwProfile.uniega%", DefaultSettings.BitsPerPel,  %REG_DWORD%, 32
+HKLM,"%HwProfile.uniega%", DefaultSettings.XResolution, %REG_DWORD%, 640
+HKLM,"%HwProfile.uniega%", DefaultSettings.YResolution, %REG_DWORD%, 481
+HKLM,"%HwProfile.uniega%", DefaultSettings.VRefresh,    %REG_DWORD%, 60
+HKLM,"%HwProfile.uniega%", DefaultSettings.Flags,       %REG_DWORD%, 0
+HKLM,"%HwProfile.uniega%", DefaultSettings.XPanning,    %REG_DWORD%, 0
+HKLM,"%HwProfile.uniega%", DefaultSettings.YPanning,    %REG_DWORD%, 0
+
+[UniEGA350.Services]
+AddService = uniega, 0x00000002, UniEGA_Service_Inst, UniEGA_EventLog_Inst
+
+[UniEGA.Services]
+AddService = uniega, 0x00000002, UniEGA_Service_Inst, UniEGA_EventLog_Inst
+
+[UniEGA_Service_Inst]
+ServiceType    = 1
+StartType      = 1
+ErrorControl   = 0
+LoadOrderGroup = Video
+ServiceBinary  = %12%\uniega.sys
+
+[UniEGA_EventLog_Inst]
+AddReg = UniEGA_EventLog_AddReg
+
+[UniEGA_EventLog_AddReg]
+HKR,, EventMessageFile, 0x00020000, "%%SystemRoot%%\System32\IoLogMsg.dll;%%SystemRoot%%\System32\drivers\uniega.sys"
+HKR,, TypesSupported,   0x00010001, 7
+
+[UniSEGA]
+CopyFiles = UniSEGA.Miniport, UniSEGA.Display, UniSEGA.Inf, PreVGA.Tool
+
+[UniSEGA.Miniport]
+unisega.sys
+
+[UniSEGA.Display]
+unisega.dll
+
+[UniSEGA.Inf]
+prevga.inf
+
+[UniSEGA.SoftwareSettings]
+AddReg = UniSEGA_SoftwareDeviceSettings, UniSEGA_RunOnce
+
+; The Display applet sets NewDisplay (and RebootNecessary) after this INF runs,
+; and reopens itself at every logon until a mode is applied. The mode is right
+; already, so a one-time step at first logon clears them.
+
+[UniSEGA_RunOnce]
+HKLM,"Software\Microsoft\Windows\CurrentVersion\RunOnce", UniSEGAClearNewDisplay, %REG_SZ%, "rundll32.exe setupapi,InstallHinfSection UniSEGA.ClearNewDisplay 128 %17%\prevga.inf"
+
+[UniSEGA.ClearNewDisplay]
+DelReg = UniSEGA_NewDisplayFlag
+
+[UniSEGA_NewDisplayFlag]
+HKLM,"System\CurrentControlSet\Control\GraphicsDrivers\NewDisplay"
+HKLM,"System\CurrentControlSet\Control\GraphicsDrivers\RebootNecessary"
+
+[UniSEGA_SoftwareDeviceSettings]
+; An EGA without a clock for 640x480 shows 350 lines of the desktop, around the mouse.
+HKR,, InstalledDisplayDrivers,     %REG_MULTI_SZ%, unisega
+HKR,, VgaCompatible,               %REG_DWORD%,    0
+HKR,, DefaultSettings.BitsPerPel,  %REG_DWORD%,    32
+HKR,, DefaultSettings.XResolution, %REG_DWORD%,    640
+HKR,, DefaultSettings.YResolution, %REG_DWORD%,    480
+HKR,, DefaultSettings.VRefresh,    %REG_DWORD%,    60
+; Same mode in the current hardware profile (HKEY_CURRENT_CONFIG), where NT 4.0
+; looks first at boot; without it the first boot reports "Invalid Display Settings".
+HKLM,"%HwProfile.unisega%", DefaultSettings.BitsPerPel,  %REG_DWORD%, 32
+HKLM,"%HwProfile.unisega%", DefaultSettings.XResolution, %REG_DWORD%, 640
+HKLM,"%HwProfile.unisega%", DefaultSettings.YResolution, %REG_DWORD%, 480
+HKLM,"%HwProfile.unisega%", DefaultSettings.VRefresh,    %REG_DWORD%, 60
+HKLM,"%HwProfile.unisega%", DefaultSettings.Flags,       %REG_DWORD%, 0
+HKLM,"%HwProfile.unisega%", DefaultSettings.XPanning,    %REG_DWORD%, 0
+HKLM,"%HwProfile.unisega%", DefaultSettings.YPanning,    %REG_DWORD%, 0
+
+[UniSEGA.Services]
+AddService = unisega, 0x00000002, UniSEGA_Service_Inst, UniSEGA_EventLog_Inst
+
+[UniSEGA_Service_Inst]
+ServiceType    = 1
+StartType      = 1
+ErrorControl   = 0
+LoadOrderGroup = Video
+ServiceBinary  = %12%\unisega.sys
+
+[UniSEGA_EventLog_Inst]
+AddReg = UniSEGA_EventLog_AddReg
+
+[UniSEGA_EventLog_AddReg]
+HKR,, EventMessageFile, 0x00020000, "%%SystemRoot%%\System32\IoLogMsg.dll;%%SystemRoot%%\System32\drivers\unisega.sys"
+HKR,, TypesSupported,   0x00010001, 7
+
+[UniCGA]
+CopyFiles = UniCGA.Miniport, UniCGA.Display, UniCGA.Inf, PreVGA.Tool
+
+[UniCGA.Miniport]
+unicga.sys
+
+[UniCGA.Display]
+unicga.dll
+
+[UniCGA.Inf]
+prevga.inf
+
+[UniCGA.SoftwareSettings]
+AddReg = UniCGA_SoftwareDeviceSettings, UniCGA_RunOnce
+
+; The Display applet sets NewDisplay (and RebootNecessary) after this INF runs,
+; and reopens itself at every logon until a mode is applied. The mode is right
+; already, so a one-time step at first logon clears them.
+
+[UniCGA_RunOnce]
+HKLM,"Software\Microsoft\Windows\CurrentVersion\RunOnce", UniCGAClearNewDisplay, %REG_SZ%, "rundll32.exe setupapi,InstallHinfSection UniCGA.ClearNewDisplay 128 %17%\prevga.inf"
+
+[UniCGA.ClearNewDisplay]
+DelReg = UniCGA_NewDisplayFlag
+
+[UniCGA_NewDisplayFlag]
+HKLM,"System\CurrentControlSet\Control\GraphicsDrivers\NewDisplay"
+HKLM,"System\CurrentControlSet\Control\GraphicsDrivers\RebootNecessary"
+
+[UniCGA_SoftwareDeviceSettings]
+; 640x480 at 60 Hz is the scrolling desktop. NT 4.0's Display applet rejects
+; modes under 640x480, so the driver lists the plain 640x200 desktop as
+; 640x481.
+HKR,, InstalledDisplayDrivers,     %REG_MULTI_SZ%, unicga
+HKR,, VgaCompatible,               %REG_DWORD%,    0
+HKR,, DefaultSettings.BitsPerPel,  %REG_DWORD%,    32
+HKR,, DefaultSettings.XResolution, %REG_DWORD%,    640
+HKR,, DefaultSettings.YResolution, %REG_DWORD%,    480
+HKR,, DefaultSettings.VRefresh,    %REG_DWORD%,    60
+; Same mode in the current hardware profile (HKEY_CURRENT_CONFIG), where NT 4.0
+; looks first at boot; without it the first boot reports "Invalid Display Settings".
+HKLM,"%HwProfile.unicga%", DefaultSettings.BitsPerPel,  %REG_DWORD%, 32
+HKLM,"%HwProfile.unicga%", DefaultSettings.XResolution, %REG_DWORD%, 640
+HKLM,"%HwProfile.unicga%", DefaultSettings.YResolution, %REG_DWORD%, 480
+HKLM,"%HwProfile.unicga%", DefaultSettings.VRefresh,    %REG_DWORD%, 60
+HKLM,"%HwProfile.unicga%", DefaultSettings.Flags,       %REG_DWORD%, 0
+HKLM,"%HwProfile.unicga%", DefaultSettings.XPanning,    %REG_DWORD%, 0
+HKLM,"%HwProfile.unicga%", DefaultSettings.YPanning,    %REG_DWORD%, 0
+
+; Plain 640x200 desktop: same files and service, other saved mode.
+
+[UniCGA200]
+CopyFiles = UniCGA.Miniport, UniCGA.Display, UniCGA.Inf, PreVGA.Tool
+
+[UniCGA200.SoftwareSettings]
+AddReg = UniCGA200_SoftwareDeviceSettings, UniCGA_RunOnce
+
+[UniCGA200_SoftwareDeviceSettings]
+HKR,, InstalledDisplayDrivers,     %REG_MULTI_SZ%, unicga
+HKR,, VgaCompatible,               %REG_DWORD%,    0
+HKR,, DefaultSettings.BitsPerPel,  %REG_DWORD%,    32
+HKR,, DefaultSettings.XResolution, %REG_DWORD%,    640
+HKR,, DefaultSettings.YResolution, %REG_DWORD%,    481
+HKR,, DefaultSettings.VRefresh,    %REG_DWORD%,    60
+; Same mode in the current hardware profile (HKEY_CURRENT_CONFIG), where NT 4.0
+; looks first at boot; without it the first boot reports "Invalid Display Settings".
+HKLM,"%HwProfile.unicga%", DefaultSettings.BitsPerPel,  %REG_DWORD%, 32
+HKLM,"%HwProfile.unicga%", DefaultSettings.XResolution, %REG_DWORD%, 640
+HKLM,"%HwProfile.unicga%", DefaultSettings.YResolution, %REG_DWORD%, 481
+HKLM,"%HwProfile.unicga%", DefaultSettings.VRefresh,    %REG_DWORD%, 60
+HKLM,"%HwProfile.unicga%", DefaultSettings.Flags,       %REG_DWORD%, 0
+HKLM,"%HwProfile.unicga%", DefaultSettings.XPanning,    %REG_DWORD%, 0
+HKLM,"%HwProfile.unicga%", DefaultSettings.YPanning,    %REG_DWORD%, 0
+
+[UniCGA200.Services]
+AddService = unicga, 0x00000002, UniCGA_Service_Inst, UniCGA_EventLog_Inst
+
+[UniCGA.Services]
+AddService = unicga, 0x00000002, UniCGA_Service_Inst, UniCGA_EventLog_Inst
+
+[UniCGA_Service_Inst]
+ServiceType    = 1
+StartType      = 1
+ErrorControl   = 0
+LoadOrderGroup = Video
+ServiceBinary  = %12%\unicga.sys
+
+[UniCGA_EventLog_Inst]
+AddReg = UniCGA_EventLog_AddReg
+
+[UniCGA_EventLog_AddReg]
+HKR,, EventMessageFile, 0x00020000, "%%SystemRoot%%\System32\IoLogMsg.dll;%%SystemRoot%%\System32\drivers\unicga.sys"
+HKR,, TypesSupported,   0x00010001, 7
+
+[UniPCP]
+CopyFiles = UniPCP.Miniport, UniPCP.Display, UniPCP.Inf, PreVGA.Tool
+
+[UniPCP.Miniport]
+unipcp.sys
+
+[UniPCP.Display]
+unipcp.dll
+
+[UniPCP.Inf]
+prevga.inf
+
+[UniPCP.SoftwareSettings]
+AddReg = UniPCP_SoftwareDeviceSettings, UniPCP_RunOnce
+
+; The Display applet sets NewDisplay (and RebootNecessary) after this INF runs,
+; and reopens itself at every logon until a mode is applied. The mode is right
+; already, so a one-time step at first logon clears them.
+
+[UniPCP_RunOnce]
+HKLM,"Software\Microsoft\Windows\CurrentVersion\RunOnce", UniPCPClearNewDisplay, %REG_SZ%, "rundll32.exe setupapi,InstallHinfSection UniPCP.ClearNewDisplay 128 %17%\prevga.inf"
+
+[UniPCP.ClearNewDisplay]
+DelReg = UniPCP_NewDisplayFlag
+
+[UniPCP_NewDisplayFlag]
+HKLM,"System\CurrentControlSet\Control\GraphicsDrivers\NewDisplay"
+HKLM,"System\CurrentControlSet\Control\GraphicsDrivers\RebootNecessary"
+
+[UniPCP_SoftwareDeviceSettings]
+; 640x480 at 60 Hz is the scrolling desktop. NT 4.0's Display applet rejects
+; modes under 640x480, so the driver lists the plain 640x200 desktop as
+; 640x481.
+HKR,, InstalledDisplayDrivers,     %REG_MULTI_SZ%, unipcp
+HKR,, VgaCompatible,               %REG_DWORD%,    0
+HKR,, DefaultSettings.BitsPerPel,  %REG_DWORD%,    32
+HKR,, DefaultSettings.XResolution, %REG_DWORD%,    640
+HKR,, DefaultSettings.YResolution, %REG_DWORD%,    480
+HKR,, DefaultSettings.VRefresh,    %REG_DWORD%,    60
+; Same mode in the current hardware profile (HKEY_CURRENT_CONFIG), where NT 4.0
+; looks first at boot; without it the first boot reports "Invalid Display Settings".
+HKLM,"%HwProfile.unipcp%", DefaultSettings.BitsPerPel,  %REG_DWORD%, 32
+HKLM,"%HwProfile.unipcp%", DefaultSettings.XResolution, %REG_DWORD%, 640
+HKLM,"%HwProfile.unipcp%", DefaultSettings.YResolution, %REG_DWORD%, 480
+HKLM,"%HwProfile.unipcp%", DefaultSettings.VRefresh,    %REG_DWORD%, 60
+HKLM,"%HwProfile.unipcp%", DefaultSettings.Flags,       %REG_DWORD%, 0
+HKLM,"%HwProfile.unipcp%", DefaultSettings.XPanning,    %REG_DWORD%, 0
+HKLM,"%HwProfile.unipcp%", DefaultSettings.YPanning,    %REG_DWORD%, 0
+
+; Plain 640x200 desktop: same files and service, other saved mode.
+
+[UniPCP200]
+CopyFiles = UniPCP.Miniport, UniPCP.Display, UniPCP.Inf, PreVGA.Tool
+
+[UniPCP200.SoftwareSettings]
+AddReg = UniPCP200_SoftwareDeviceSettings, UniPCP_RunOnce
+
+[UniPCP200_SoftwareDeviceSettings]
+HKR,, InstalledDisplayDrivers,     %REG_MULTI_SZ%, unipcp
+HKR,, VgaCompatible,               %REG_DWORD%,    0
+HKR,, DefaultSettings.BitsPerPel,  %REG_DWORD%,    32
+HKR,, DefaultSettings.XResolution, %REG_DWORD%,    640
+HKR,, DefaultSettings.YResolution, %REG_DWORD%,    481
+HKR,, DefaultSettings.VRefresh,    %REG_DWORD%,    60
+; Same mode in the current hardware profile (HKEY_CURRENT_CONFIG), where NT 4.0
+; looks first at boot; without it the first boot reports "Invalid Display Settings".
+HKLM,"%HwProfile.unipcp%", DefaultSettings.BitsPerPel,  %REG_DWORD%, 32
+HKLM,"%HwProfile.unipcp%", DefaultSettings.XResolution, %REG_DWORD%, 640
+HKLM,"%HwProfile.unipcp%", DefaultSettings.YResolution, %REG_DWORD%, 481
+HKLM,"%HwProfile.unipcp%", DefaultSettings.VRefresh,    %REG_DWORD%, 60
+HKLM,"%HwProfile.unipcp%", DefaultSettings.Flags,       %REG_DWORD%, 0
+HKLM,"%HwProfile.unipcp%", DefaultSettings.XPanning,    %REG_DWORD%, 0
+HKLM,"%HwProfile.unipcp%", DefaultSettings.YPanning,    %REG_DWORD%, 0
+
+[UniPCP200.Services]
+AddService = unipcp, 0x00000002, UniPCP_Service_Inst, UniPCP_EventLog_Inst
+
+[UniPCP.Services]
+AddService = unipcp, 0x00000002, UniPCP_Service_Inst, UniPCP_EventLog_Inst
+
+[UniPCP_Service_Inst]
+ServiceType    = 1
+StartType      = 1
+ErrorControl   = 0
+LoadOrderGroup = Video
+ServiceBinary  = %12%\unipcp.sys
+
+[UniPCP_EventLog_Inst]
+AddReg = UniPCP_EventLog_AddReg
+
+[UniPCP_EventLog_AddReg]
+HKR,, EventMessageFile, 0x00020000, "%%SystemRoot%%\System32\IoLogMsg.dll;%%SystemRoot%%\System32\drivers\unipcp.sys"
+HKR,, TypesSupported,   0x00010001, 7
+
+[UniTGA]
+CopyFiles = UniTGA.Miniport, UniTGA.Display, UniTGA.Inf, PreVGA.Tool
+
+[UniTGA.Miniport]
+unitga.sys
+
+[UniTGA.Display]
+unitga.dll
+
+[UniTGA.Inf]
+prevga.inf
+
+[UniTGA.SoftwareSettings]
+AddReg = UniTGA_SoftwareDeviceSettings, UniTGA_RunOnce
+
+; The Display applet sets NewDisplay (and RebootNecessary) after this INF runs,
+; and reopens itself at every logon until a mode is applied. The mode is right
+; already, so a one-time step at first logon clears them.
+
+[UniTGA_RunOnce]
+HKLM,"Software\Microsoft\Windows\CurrentVersion\RunOnce", UniTGAClearNewDisplay, %REG_SZ%, "rundll32.exe setupapi,InstallHinfSection UniTGA.ClearNewDisplay 128 %17%\prevga.inf"
+
+[UniTGA.ClearNewDisplay]
+DelReg = UniTGA_NewDisplayFlag
+
+[UniTGA_NewDisplayFlag]
+HKLM,"System\CurrentControlSet\Control\GraphicsDrivers\NewDisplay"
+HKLM,"System\CurrentControlSet\Control\GraphicsDrivers\RebootNecessary"
+
+[UniTGA_SoftwareDeviceSettings]
+; 640x480 at 60 Hz is the scrolling desktop. NT 4.0's Display applet rejects
+; modes under 640x480, so the driver lists the plain 640x200 desktop as
+; 640x481.
+HKR,, InstalledDisplayDrivers,     %REG_MULTI_SZ%, unitga
+HKR,, VgaCompatible,               %REG_DWORD%,    0
+HKR,, DefaultSettings.BitsPerPel,  %REG_DWORD%,    32
+HKR,, DefaultSettings.XResolution, %REG_DWORD%,    640
+HKR,, DefaultSettings.YResolution, %REG_DWORD%,    480
+HKR,, DefaultSettings.VRefresh,    %REG_DWORD%,    60
+; Same mode in the current hardware profile (HKEY_CURRENT_CONFIG), where NT 4.0
+; looks first at boot; without it the first boot reports "Invalid Display Settings".
+HKLM,"%HwProfile.unitga%", DefaultSettings.BitsPerPel,  %REG_DWORD%, 32
+HKLM,"%HwProfile.unitga%", DefaultSettings.XResolution, %REG_DWORD%, 640
+HKLM,"%HwProfile.unitga%", DefaultSettings.YResolution, %REG_DWORD%, 480
+HKLM,"%HwProfile.unitga%", DefaultSettings.VRefresh,    %REG_DWORD%, 60
+HKLM,"%HwProfile.unitga%", DefaultSettings.Flags,       %REG_DWORD%, 0
+HKLM,"%HwProfile.unitga%", DefaultSettings.XPanning,    %REG_DWORD%, 0
+HKLM,"%HwProfile.unitga%", DefaultSettings.YPanning,    %REG_DWORD%, 0
+
+; Plain 640x200 desktop: same files and service, other saved mode.
+
+[UniTGA200]
+CopyFiles = UniTGA.Miniport, UniTGA.Display, UniTGA.Inf, PreVGA.Tool
+
+[UniTGA200.SoftwareSettings]
+AddReg = UniTGA200_SoftwareDeviceSettings, UniTGA_RunOnce
+
+[UniTGA200_SoftwareDeviceSettings]
+HKR,, InstalledDisplayDrivers,     %REG_MULTI_SZ%, unitga
+HKR,, VgaCompatible,               %REG_DWORD%,    0
+HKR,, DefaultSettings.BitsPerPel,  %REG_DWORD%,    32
+HKR,, DefaultSettings.XResolution, %REG_DWORD%,    640
+HKR,, DefaultSettings.YResolution, %REG_DWORD%,    481
+HKR,, DefaultSettings.VRefresh,    %REG_DWORD%,    60
+; Same mode in the current hardware profile (HKEY_CURRENT_CONFIG), where NT 4.0
+; looks first at boot; without it the first boot reports "Invalid Display Settings".
+HKLM,"%HwProfile.unitga%", DefaultSettings.BitsPerPel,  %REG_DWORD%, 32
+HKLM,"%HwProfile.unitga%", DefaultSettings.XResolution, %REG_DWORD%, 640
+HKLM,"%HwProfile.unitga%", DefaultSettings.YResolution, %REG_DWORD%, 481
+HKLM,"%HwProfile.unitga%", DefaultSettings.VRefresh,    %REG_DWORD%, 60
+HKLM,"%HwProfile.unitga%", DefaultSettings.Flags,       %REG_DWORD%, 0
+HKLM,"%HwProfile.unitga%", DefaultSettings.XPanning,    %REG_DWORD%, 0
+HKLM,"%HwProfile.unitga%", DefaultSettings.YPanning,    %REG_DWORD%, 0
+
+[UniTGA200.Services]
+AddService = unitga, 0x00000002, UniTGA_Service_Inst, UniTGA_EventLog_Inst
+
+[UniTGA.Services]
+AddService = unitga, 0x00000002, UniTGA_Service_Inst, UniTGA_EventLog_Inst
+
+[UniTGA_Service_Inst]
+ServiceType    = 1
+StartType      = 1
+ErrorControl   = 0
+LoadOrderGroup = Video
+ServiceBinary  = %12%\unitga.sys
+
+[UniTGA_EventLog_Inst]
+AddReg = UniTGA_EventLog_AddReg
+
+[UniTGA_EventLog_AddReg]
+HKR,, EventMessageFile, 0x00020000, "%%SystemRoot%%\System32\IoLogMsg.dll;%%SystemRoot%%\System32\drivers\unitga.sys"
+HKR,, TypesSupported,   0x00010001, 7
+
+[UniHerc]
+CopyFiles = UniHerc.Miniport, UniHerc.Display, UniHerc.Inf, PreVGA.Tool
+
+[UniHerc.Miniport]
+uniherc.sys
+
+[UniHerc.Display]
+uniherc.dll
+
+[UniHerc.Inf]
+prevga.inf
+
+[UniHerc.SoftwareSettings]
+AddReg = UniHerc_SoftwareDeviceSettings, UniHerc_RunOnce
+
+; The Display applet sets NewDisplay (and RebootNecessary) after this INF runs,
+; and reopens itself at every logon until a mode is applied. The mode is right
+; already, so a one-time step at first logon clears them.
+
+[UniHerc_RunOnce]
+HKLM,"Software\Microsoft\Windows\CurrentVersion\RunOnce", UniHercClearNewDisplay, %REG_SZ%, "rundll32.exe setupapi,InstallHinfSection UniHerc.ClearNewDisplay 128 %17%\prevga.inf"
+
+[UniHerc.ClearNewDisplay]
+DelReg = UniHerc_NewDisplayFlag
+
+[UniHerc_NewDisplayFlag]
+HKLM,"System\CurrentControlSet\Control\GraphicsDrivers\NewDisplay"
+HKLM,"System\CurrentControlSet\Control\GraphicsDrivers\RebootNecessary"
+
+[UniHerc_SoftwareDeviceSettings]
+; 720x480 at 60 Hz is the scrolling desktop. NT 4.0's Display applet rejects
+; modes under 640x480, so the driver lists the plain 720x348 desktop as
+; 720x481.
+HKR,, InstalledDisplayDrivers,     %REG_MULTI_SZ%, uniherc
+HKR,, VgaCompatible,               %REG_DWORD%,    0
+HKR,, DefaultSettings.BitsPerPel,  %REG_DWORD%,    32
+HKR,, DefaultSettings.XResolution, %REG_DWORD%,    720
+HKR,, DefaultSettings.YResolution, %REG_DWORD%,    480
+HKR,, DefaultSettings.VRefresh,    %REG_DWORD%,    60
+; Same mode in the current hardware profile (HKEY_CURRENT_CONFIG), where NT 4.0
+; looks first at boot; without it the first boot reports "Invalid Display Settings".
+HKLM,"%HwProfile.uniherc%", DefaultSettings.BitsPerPel,  %REG_DWORD%, 32
+HKLM,"%HwProfile.uniherc%", DefaultSettings.XResolution, %REG_DWORD%, 720
+HKLM,"%HwProfile.uniherc%", DefaultSettings.YResolution, %REG_DWORD%, 480
+HKLM,"%HwProfile.uniherc%", DefaultSettings.VRefresh,    %REG_DWORD%, 60
+HKLM,"%HwProfile.uniherc%", DefaultSettings.Flags,       %REG_DWORD%, 0
+HKLM,"%HwProfile.uniherc%", DefaultSettings.XPanning,    %REG_DWORD%, 0
+HKLM,"%HwProfile.uniherc%", DefaultSettings.YPanning,    %REG_DWORD%, 0
+
+; Plain 720x348 desktop: same files and service, other saved mode.
+
+[UniHerc348]
+CopyFiles = UniHerc.Miniport, UniHerc.Display, UniHerc.Inf, PreVGA.Tool
+
+[UniHerc348.SoftwareSettings]
+AddReg = UniHerc348_SoftwareDeviceSettings, UniHerc_RunOnce
+
+[UniHerc348_SoftwareDeviceSettings]
+HKR,, InstalledDisplayDrivers,     %REG_MULTI_SZ%, uniherc
+HKR,, VgaCompatible,               %REG_DWORD%,    0
+HKR,, DefaultSettings.BitsPerPel,  %REG_DWORD%,    32
+HKR,, DefaultSettings.XResolution, %REG_DWORD%,    720
+HKR,, DefaultSettings.YResolution, %REG_DWORD%,    481
+HKR,, DefaultSettings.VRefresh,    %REG_DWORD%,    60
+; Same mode in the current hardware profile (HKEY_CURRENT_CONFIG), where NT 4.0
+; looks first at boot; without it the first boot reports "Invalid Display Settings".
+HKLM,"%HwProfile.uniherc%", DefaultSettings.BitsPerPel,  %REG_DWORD%, 32
+HKLM,"%HwProfile.uniherc%", DefaultSettings.XResolution, %REG_DWORD%, 720
+HKLM,"%HwProfile.uniherc%", DefaultSettings.YResolution, %REG_DWORD%, 481
+HKLM,"%HwProfile.uniherc%", DefaultSettings.VRefresh,    %REG_DWORD%, 60
+HKLM,"%HwProfile.uniherc%", DefaultSettings.Flags,       %REG_DWORD%, 0
+HKLM,"%HwProfile.uniherc%", DefaultSettings.XPanning,    %REG_DWORD%, 0
+HKLM,"%HwProfile.uniherc%", DefaultSettings.YPanning,    %REG_DWORD%, 0
+
+[UniHerc348.Services]
+AddService = uniherc, 0x00000002, UniHerc_Service_Inst, UniHerc_EventLog_Inst
+
+[UniHerc.Services]
+AddService = uniherc, 0x00000002, UniHerc_Service_Inst, UniHerc_EventLog_Inst
+
+[UniHerc_Service_Inst]
+ServiceType    = 1
+StartType      = 1
+ErrorControl   = 0
+LoadOrderGroup = Video
+ServiceBinary  = %12%\uniherc.sys
+
+[UniHerc_EventLog_Inst]
+AddReg = UniHerc_EventLog_AddReg
+
+[UniHerc_EventLog_AddReg]
+HKR,, EventMessageFile, 0x00020000, "%%SystemRoot%%\System32\IoLogMsg.dll;%%SystemRoot%%\System32\drivers\uniherc.sys"
+HKR,, TypesSupported,   0x00010001, 7
+
+[UniMDA]
+CopyFiles = UniMDA.Miniport, UniMDA.Display, UniMDA.Inf, PreVGA.Tool
+
+[UniMDA.Miniport]
+unimda.sys
+
+[UniMDA.Display]
+unimda.dll
+
+[UniMDA.Inf]
+prevga.inf
+
+[UniMDA.SoftwareSettings]
+AddReg = UniMDA_SoftwareDeviceSettings, UniMDA_RunOnce
+
+; The Display applet sets NewDisplay (and RebootNecessary) after this INF runs,
+; and reopens itself at every logon until a mode is applied. The mode is right
+; already, so a one-time step at first logon clears them.
+
+[UniMDA_RunOnce]
+HKLM,"Software\Microsoft\Windows\CurrentVersion\RunOnce", UniMDAClearNewDisplay, %REG_SZ%, "rundll32.exe setupapi,InstallHinfSection UniMDA.ClearNewDisplay 128 %17%\prevga.inf"
+
+[UniMDA.ClearNewDisplay]
+DelReg = UniMDA_NewDisplayFlag
+
+[UniMDA_NewDisplayFlag]
+HKLM,"System\CurrentControlSet\Control\GraphicsDrivers\NewDisplay"
+HKLM,"System\CurrentControlSet\Control\GraphicsDrivers\RebootNecessary"
+
+[UniMDA_SoftwareDeviceSettings]
+; The desktop is 640x480; the text screen shows the part around the mouse.
+HKR,, InstalledDisplayDrivers,     %REG_MULTI_SZ%, unimda
+HKR,, VgaCompatible,               %REG_DWORD%,    0
+HKR,, DefaultSettings.BitsPerPel,  %REG_DWORD%,    4
+HKR,, DefaultSettings.XResolution, %REG_DWORD%,    640
+HKR,, DefaultSettings.YResolution, %REG_DWORD%,    480
+HKR,, DefaultSettings.VRefresh,    %REG_DWORD%,    60
+; Same mode in the current hardware profile (HKEY_CURRENT_CONFIG), where NT 4.0
+; looks first at boot; without it the first boot reports "Invalid Display Settings".
+HKLM,"%HwProfile.unimda%", DefaultSettings.BitsPerPel,  %REG_DWORD%, 4
+HKLM,"%HwProfile.unimda%", DefaultSettings.XResolution, %REG_DWORD%, 640
+HKLM,"%HwProfile.unimda%", DefaultSettings.YResolution, %REG_DWORD%, 480
+HKLM,"%HwProfile.unimda%", DefaultSettings.VRefresh,    %REG_DWORD%, 60
+HKLM,"%HwProfile.unimda%", DefaultSettings.Flags,       %REG_DWORD%, 0
+HKLM,"%HwProfile.unimda%", DefaultSettings.XPanning,    %REG_DWORD%, 0
+HKLM,"%HwProfile.unimda%", DefaultSettings.YPanning,    %REG_DWORD%, 0
+
+[UniMDA.Services]
+AddService = unimda, 0x00000002, UniMDA_Service_Inst, UniMDA_EventLog_Inst
+
+[UniMDA_Service_Inst]
+ServiceType    = 1
+StartType      = 1
+ErrorControl   = 0
+LoadOrderGroup = Video
+ServiceBinary  = %12%\unimda.sys
+
+[UniMDA_EventLog_Inst]
+AddReg = UniMDA_EventLog_AddReg
+
+[UniMDA_EventLog_AddReg]
+HKR,, EventMessageFile, 0x00020000, "%%SystemRoot%%\System32\IoLogMsg.dll;%%SystemRoot%%\System32\drivers\unimda.sys"
+HKR,, TypesSupported,   0x00010001, 7
+
+[Strings]
+Provider           = "PreVGA"
+Mfg                = "(Standard display types)"
+UniEGA.DeviceDesc  = "UniEGA - EGA, scrolling 640x480 desktop"
+UniEGA350.DeviceDesc = "UniEGA - EGA, plain 640x350 desktop"
+DiskName           = "PreVGA Driver Disk"
+HwProfile.uniega          = "System\CurrentControlSet\Hardware Profiles\Current\System\CurrentControlSet\Services\uniega\Device0"
+REG_SZ        = 0x00000000
+REG_MULTI_SZ  = 0x00010000
+REG_EXPAND_SZ = 0x00020000
+REG_BINARY    = 0x00000001
+REG_DWORD     = 0x00010001
+UniSEGA.DeviceDesc  = "UniSEGA - SuperEGA, 640x480, 16 colors"
+HwProfile.unisega          = "System\CurrentControlSet\Hardware Profiles\Current\System\CurrentControlSet\Services\unisega\Device0"
+UniCGA.DeviceDesc  = "UniCGA - CGA, scrolling 640x480 desktop"
+UniCGA200.DeviceDesc = "UniCGA - CGA, plain 640x200 desktop"
+HwProfile.unicga          = "System\CurrentControlSet\Hardware Profiles\Current\System\CurrentControlSet\Services\unicga\Device0"
+UniPCP.DeviceDesc  = "UniPCP - ColorPlus, scrolling 640x480 desktop"
+UniPCP200.DeviceDesc = "UniPCP - ColorPlus, plain 640x200 desktop"
+HwProfile.unipcp          = "System\CurrentControlSet\Hardware Profiles\Current\System\CurrentControlSet\Services\unipcp\Device0"
+UniTGA.DeviceDesc  = "UniTGA - Tandy, scrolling 640x480 desktop"
+UniTGA200.DeviceDesc = "UniTGA - Tandy, plain 640x200 desktop"
+HwProfile.unitga          = "System\CurrentControlSet\Hardware Profiles\Current\System\CurrentControlSet\Services\unitga\Device0"
+UniHerc.DeviceDesc  = "UniHerc - Hercules, scrolling 720x480 desktop"
+UniHerc348.DeviceDesc = "UniHerc - Hercules, plain 720x348 desktop"
+HwProfile.uniherc          = "System\CurrentControlSet\Hardware Profiles\Current\System\CurrentControlSet\Services\uniherc\Device0"
+UniMDA.DeviceDesc  = "UniMDA - MDA text mode, scrolling 640x480 desktop"
+HwProfile.unimda          = "System\CurrentControlSet\Hardware Profiles\Current\System\CurrentControlSet\Services\unimda\Device0"

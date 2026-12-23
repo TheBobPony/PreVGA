@@ -1,0 +1,98 @@
+# Open Watcom linker file: a 16-bit display driver
+system windows dll initglobal
+option start=DriverInit_, map
+disable 2055, 1047
+file driver.obj, card.obj, screen.obj, draw.obj, tables.obj
+library windows.lib, clibs.lib
+option modname=DISPLAY
+option description 'DISPLAY : 100, 96, 96 : PreVGA display driver.'
+option oneautodata
+segment type data preload fixed
+segment '_TEXT' preload fixed
+segment class 'FARDATA' preload fixed
+segment class 'FARINIT' loadoncall moveable discardable
+export BitBlt.1
+export ColorInfo.2
+export Control.3
+export Disable.4
+export Enable.5
+export EnumDFonts.6
+export EnumObj.7
+export Output.8
+export Pixel.9
+export RealizeObject.10
+export StrBlt.11
+export ScanLR.12
+export DeviceMode.13
+export ExtTextOut.14
+export GetCharWidth.15
+export DeviceBitmap.16
+export FastBorder.17
+export SetAttribute.18
+export DibBlt.19
+export CreateDIBitmap.20
+export DibToDevice.21
+export SetPalette.22
+export GetPalette.23
+export SetPaletteTranslate.24
+export GetPaletteTranslate.25
+export UpdateColors.26
+export StretchBlt.27
+export StretchDIBits.28
+export SelectBitmap.29
+export BitmapBits.30
+export ReEnable.31
+export Inquire.101
+export SetCursor.102
+export MoveCursor.103
+export CheckCursor.104
+export GetDriverResourceID.450
+export UserRepaintDisable.500
+export ValidateMode.700
+import GlobalSmartPageLock KERNEL.230
+import DIB_BitBlt DIBENG.1
+import DIB_ColorInfo DIBENG.2
+import DIB_Control DIBENG.3
+import DIB_Disable DIBENG.4
+import DIB_Enable DIBENG.5
+import DIB_EnumDFonts DIBENG.6
+import DIB_EnumObj DIBENG.7
+import DIB_Output DIBENG.8
+import DIB_Pixel DIBENG.9
+import DIB_RealizeObject DIBENG.10
+import DIB_StrBlt DIBENG.11
+import DIB_ScanLR DIBENG.12
+import DIB_DeviceMode DIBENG.13
+import DIB_ExtTextOut DIBENG.14
+import DIB_GetCharWidth DIBENG.15
+import DIB_DeviceBitmap DIBENG.16
+import DIB_FastBorder DIBENG.17
+import DIB_SetAttribute DIBENG.18
+import DIB_DibBlt DIBENG.19
+import DIB_CreateDIBitmap DIBENG.20
+import DIB_DibToDevice DIBENG.21
+import DIB_SetPalette DIBENG.22
+import DIB_GetPalette DIBENG.23
+import DIB_SetPaletteTranslate DIBENG.24
+import DIB_GetPaletteTranslate DIBENG.25
+import DIB_UpdateColors DIBENG.26
+import DIB_StretchBlt DIBENG.27
+import DIB_StretchDIBits DIBENG.28
+import DIB_SelectBitmap DIBENG.29
+import DIB_BitmapBits DIBENG.30
+import DIB_Inquire DIBENG.101
+import DIB_SetCursorExt DIBENG.102
+import DIB_MoveCursorExt DIBENG.103
+import DIB_CheckCursorExt DIBENG.104
+import DIB_BeginAccess DIBENG.105
+import DIB_EndAccess DIBENG.106
+import CreateDIBPDevice DIBENG.300
+import DIB_RealizeObjectExt DIBENG.400
+import DIB_DibBltExt DIBENG.401
+import DIB_EnumObjExt DIBENG.402
+import DIB_ExtTextOutExt DIBENG.403
+import DIB_UpdateColorsExt DIBENG.404
+import DIB_SetPaletteExt DIBENG.405
+import DIB_GetPaletteExt DIBENG.406
+import DIB_SetPaletteTranslateExt DIBENG.407
+import DIB_GetPaletteTranslateExt DIBENG.408

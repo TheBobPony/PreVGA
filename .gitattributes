@@ -1,0 +1,14 @@
+* text=auto
+
+# Windows' own tools and the discs need these line endings.
+*.inf  text eol=crlf
+*.cmd  text eol=crlf
+*.txt  text eol=crlf
+*.rc   text eol=crlf
+
+# Text, although the ending says something else on Windows.
+*.lnk  text eol=crlf
+
+*.fon  binary
+*.ico  binary
+*.png  binary

@@ -1,0 +1,25 @@
+# Made by the build. The disc and the floppy go under Releases.
+/out/
+obj*/
+*.obj
+*.res
+*.exe
+*.cpl
+*.sys
+*.dll
+*.drv
+*.vxd
+*.iso
+*.img
+*.lib
+*.exp
+*.pdb
+*.map
+*.err
+*.wrn
+*.log
+__pycache__/
+
+.vs/
+.vscode/
+Thumbs.db

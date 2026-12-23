@@ -1,0 +1,9 @@
+[autorun]
+open=setup.exe
+icon=setup.exe,0
+label=PreVGA
+action=Install a PreVGA display driver
+shell\install=&Install a PreVGA display driver
+shell\install\command=setup.exe
+shell\readme=&Read me
+shell\readme\command=notepad.exe readme.txt

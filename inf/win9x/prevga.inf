@@ -1,0 +1,227 @@
+; PreVGA display drivers for Windows 95, 98 and ME
+;
+; The desktop has 480 lines and scrolls with the mouse where the screen is smaller.
+; Windows shows 480 lines, too, when PreVGA UniConfig has turned scrolling off. 256, 65536 and 16.7 million colors are dithered.
+; The CGA has only 16 colors: with more, Windows draws the text of DOS windows in a gray of single dots.
+; The MDA has only 16, too: it shows text, for which more colors do nothing. That leaves nothing to
+; choose in PreVGA UniConfig, so it is not copied.
+;
+; Each driver is copied twice: as with Windows' own drivers, a file of its own for 16
+; colors makes Windows restart for that change, which it cannot do while it runs.
+
+[Version]
+Signature  = "$CHICAGO$"
+Class      = Display
+Provider   = %Provider%
+DriverVer  = 12/23/2026,4.0.0.7
+
+[DestinationDirs]
+DefaultDestDir = 11
+
+[SourceDisksNames]
+1 = %Disk%,,0
+
+[SourceDisksFiles]
+uniega.drv = 1
+unisega.drv = 1
+unicga.drv = 1
+unipcp.drv = 1
+unitga.drv = 1
+uniherc.drv = 1
+unimda.drv = 1
+uniconfg.exe = 1
+uniconfg.cpl = 1
+prevga.vxd = 1
+
+[Manufacturer]
+%Mfg% = PreVGA.Mfg
+
+[PreVGA.Mfg]
+; *PVG000x: our own numbers, so that Windows never picks these by itself.
+%Uniega.Desc% = Uniega, *PVG0001, *PNP0900
+%Unisega.Desc% = Unisega, *PVG0002, *PNP0900
+%Unicga.Desc% = Unicga, *PVG0003, *PNP0900
+%Unipcp.Desc% = Unipcp, *PVG0004, *PNP0900
+%Unitga.Desc% = Unitga, *PVG0005, *PNP0900
+%Uniherc.Desc% = Uniherc, *PVG0006, *PNP0900
+%Unimda.Desc% = Unimda, *PVG0007, *PNP0900
+
+; PreVGA UniConfig, for the colors and scrolling, and its Control Panel item. The VxD gives
+; DOS programs in a window their colors.
+[PreVGA.Tool]
+uniconfg.exe
+uniconfg.cpl
+
+[PreVGA.Vxd]
+prevga.vxd
+
+[Uniega]
+CopyFiles = Uniega.Copy, PreVGA.Tool, PreVGA.Vxd
+DelReg    = Common.DelReg
+AddReg    = Common.AddReg, Uniega.AddReg
+LogConfig = Ega.LogConfig
+
+[Uniega.Copy]
+uniega.drv
+uniega4.drv,uniega.drv
+
+[Uniega.AddReg]
+HKR,DEFAULT,drv,,uniega.drv
+HKR,DEFAULT,Mode,,"4,640,480"
+HKR,"MODES\4\640,480",drv,,uniega4.drv
+HKR,"MODES\4\640,480",vdd,,*vdd
+HKR,"MODES\8\640,480"
+HKR,"MODES\16\640,480"
+HKR,"MODES\32\640,480"
+
+[Unisega]
+CopyFiles = Unisega.Copy, PreVGA.Tool, PreVGA.Vxd
+DelReg    = Common.DelReg
+AddReg    = Common.AddReg, Unisega.AddReg
+LogConfig = Ega.LogConfig
+
+[Unisega.Copy]
+unisega.drv
+unisega4.drv,unisega.drv
+
+[Unisega.AddReg]
+HKR,DEFAULT,drv,,unisega.drv
+HKR,DEFAULT,Mode,,"4,640,480"
+HKR,"MODES\4\640,480",drv,,unisega4.drv
+HKR,"MODES\4\640,480",vdd,,*vdd
+HKR,"MODES\8\640,480"
+HKR,"MODES\16\640,480"
+HKR,"MODES\32\640,480"
+
+[Unicga]
+CopyFiles = Unicga.Copy, PreVGA.Tool, PreVGA.Vxd
+DelReg    = Common.DelReg
+AddReg    = Common.AddReg, Unicga.AddReg
+LogConfig = Cga.LogConfig
+
+[Unicga.Copy]
+unicga.drv
+unicga4.drv,unicga.drv
+
+[Unicga.AddReg]
+HKR,DEFAULT,drv,,unicga.drv
+HKR,DEFAULT,Mode,,"4,640,480"
+HKR,"MODES\4\640,480",drv,,unicga4.drv
+HKR,"MODES\4\640,480",vdd,,*vdd
+
+[Unipcp]
+CopyFiles = Unipcp.Copy, PreVGA.Tool, PreVGA.Vxd
+DelReg    = Common.DelReg
+AddReg    = Common.AddReg, Unipcp.AddReg
+LogConfig = Cga.LogConfig
+
+[Unipcp.Copy]
+unipcp.drv
+unipcp4.drv,unipcp.drv
+
+[Unipcp.AddReg]
+HKR,DEFAULT,drv,,unipcp.drv
+HKR,DEFAULT,Mode,,"4,640,480"
+HKR,"MODES\4\640,480",drv,,unipcp4.drv
+HKR,"MODES\4\640,480",vdd,,*vdd
+HKR,"MODES\8\640,480"
+HKR,"MODES\16\640,480"
+HKR,"MODES\32\640,480"
+
+[Unitga]
+CopyFiles = Unitga.Copy, PreVGA.Tool, PreVGA.Vxd
+DelReg    = Common.DelReg
+AddReg    = Common.AddReg, Unitga.AddReg
+LogConfig = Cga.LogConfig
+
+[Unitga.Copy]
+unitga.drv
+unitga4.drv,unitga.drv
+
+[Unitga.AddReg]
+HKR,DEFAULT,drv,,unitga.drv
+HKR,DEFAULT,Mode,,"4,640,480"
+HKR,"MODES\4\640,480",drv,,unitga4.drv
+HKR,"MODES\4\640,480",vdd,,*vdd
+HKR,"MODES\8\640,480"
+HKR,"MODES\16\640,480"
+HKR,"MODES\32\640,480"
+
+[Uniherc]
+CopyFiles = Uniherc.Copy, PreVGA.Tool, PreVGA.Vxd
+DelReg    = Common.DelReg
+AddReg    = Common.AddReg, Uniherc.AddReg
+LogConfig = Mono.LogConfig
+
+[Uniherc.Copy]
+uniherc.drv
+uniherc4.drv,uniherc.drv
+
+[Uniherc.AddReg]
+HKR,DEFAULT,drv,,uniherc.drv
+HKR,DEFAULT,Mode,,"4,720,480"
+HKR,"MODES\4\720,480",drv,,uniherc4.drv
+HKR,"MODES\4\720,480",vdd,,*vdd
+HKR,"MODES\8\720,480"
+HKR,"MODES\16\720,480"
+HKR,"MODES\32\720,480"
+
+[Unimda]
+CopyFiles = Unimda.Copy, PreVGA.Vxd
+DelReg    = Common.DelReg
+AddReg    = Common.AddReg, Unimda.AddReg
+LogConfig = Mono.LogConfig
+
+[Unimda.Copy]
+unimda.drv
+unimda4.drv,unimda.drv
+
+[Unimda.AddReg]
+HKR,DEFAULT,drv,,unimda.drv
+HKR,DEFAULT,Mode,,"4,640,480"
+HKR,"MODES\4\640,480",drv,,unimda4.drv
+HKR,"MODES\4\640,480",vdd,,*vdd
+
+[Common.DelReg]
+HKR,,Ver
+HKR,,DevLoader
+HKR,DEFAULT
+HKR,MODES
+HKR,CURRENT
+
+[Common.AddReg]
+HKR,,Ver,,4.0
+HKR,,DevLoader,,*vdd
+HKR,DEFAULT,vdd,,"*vdd"
+HKR,DEFAULT,minivdd,,prevga.vxd
+HKR,DEFAULT,RefreshRate,,-1
+
+; Ports and memory of the cards. Without these Windows doesn't start the device.
+[Ega.LogConfig]
+ConfigPriority = HARDWIRED
+IOConfig  = 3B0-3BB
+IOConfig  = 3C0-3DF
+MemConfig = A0000-AFFFF
+MemConfig = B8000-BFFFF
+
+[Cga.LogConfig]
+ConfigPriority = HARDWIRED
+IOConfig  = 3D0-3DF
+MemConfig = B8000-BFFFF
+
+[Mono.LogConfig]
+ConfigPriority = HARDWIRED
+IOConfig  = 3B0-3BB
+MemConfig = B0000-B7FFF
+
+[Strings]
+Provider  = "PreVGA"
+Mfg       = "PreVGA"
+Disk      = "PreVGA driver disk for Windows 95, 98 and ME"
+Uniega.Desc = "PreVGA - EGA"
+Unisega.Desc = "PreVGA - SuperEGA, 640x480 on screen"
+Unicga.Desc = "PreVGA - CGA, black and white 640x200"
+Unipcp.Desc = "PreVGA - Plantronics ColorPlus, 4 colors 640x200"
+Unitga.Desc = "PreVGA - Tandy TGA, 4 colors 640x200"
+Uniherc.Desc = "PreVGA - Hercules, 720x348"
+Unimda.Desc = "PreVGA - MDA, 80x25 text"

@@ -1,0 +1,51 @@
+#include <windows.h>
+#include "uniconfig.h"
+
+/* Without it, Vista and 7 redirect what we write for all users, instead of refusing it. */
+1 24 "uniconfig.manifest"
+
+IDD_MAIN DIALOG 0, 0, 280, 84
+STYLE DS_3DLOOK | DS_MODALFRAME | DS_CENTER | DS_SETFOREGROUND | WS_POPUP | WS_CAPTION | WS_SYSMENU
+EXSTYLE WS_EX_TOPMOST
+CAPTION "PreVGA UniConfig"
+FONT 8, "MS Sans Serif"
+BEGIN
+    GROUPBOX        "Colors", -1, 6, 3, 130, 56
+    AUTORADIOBUTTON "&Full color, 32-bit (dithered)", IDC_32, 12, 14, 120, 11, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "F&ull color, 16-bit (dithered)", IDC_16, 12, 28, 120, 11
+    AUTORADIOBUTTON "&16 colors", IDC_4, 12, 42, 120, 11
+    GROUPBOX        "Desktop size", -1, 142, 3, 132, 56, WS_GROUP
+    AUTORADIOBUTTON "", IDC_480, 148, 14, 122, 11, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "", IDC_PLAIN, 148, 28, 122, 11
+    DEFPUSHBUTTON   "OK", IDOK, 168, 65, 50, 14, WS_GROUP
+    PUSHBUTTON      "Cancel", IDCANCEL, 224, 65, 50, 14
+END
+
+/* Cards with only one desktop size. */
+IDD_COLOR DIALOG 0, 0, 150, 84
+STYLE DS_3DLOOK | DS_MODALFRAME | DS_CENTER | DS_SETFOREGROUND | WS_POPUP | WS_CAPTION | WS_SYSMENU
+EXSTYLE WS_EX_TOPMOST
+CAPTION "PreVGA UniConfig"
+FONT 8, "MS Sans Serif"
+BEGIN
+    GROUPBOX        "Colors", -1, 6, 3, 138, 56
+    AUTORADIOBUTTON "&Full color, 32-bit (dithered)", IDC_32, 12, 14, 126, 11, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "F&ull color, 16-bit (dithered)", IDC_16, 12, 28, 126, 11
+    AUTORADIOBUTTON "&16 colors", IDC_4, 12, 42, 126, 11
+    DEFPUSHBUTTON   "OK", IDOK, 38, 65, 50, 14, WS_GROUP
+    PUSHBUTTON      "Cancel", IDCANCEL, 94, 65, 50, 14
+END
+
+/* NT 3.x, and a CGA on 95, 98 and ME: the desktop size only. */
+IDD_SIZE DIALOG 0, 0, 150, 70
+STYLE DS_3DLOOK | DS_MODALFRAME | DS_CENTER | DS_SETFOREGROUND | WS_POPUP | WS_CAPTION | WS_SYSMENU
+EXSTYLE WS_EX_TOPMOST
+CAPTION "PreVGA UniConfig"
+FONT 8, "MS Sans Serif"
+BEGIN
+    GROUPBOX        "Desktop size", -1, 6, 3, 138, 42
+    AUTORADIOBUTTON "", IDC_480, 12, 14, 126, 11, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "", IDC_PLAIN, 12, 28, 126, 11
+    DEFPUSHBUTTON   "OK", IDOK, 38, 51, 50, 14, WS_GROUP
+    PUSHBUTTON      "Cancel", IDCANCEL, 94, 51, 50, 14
+END

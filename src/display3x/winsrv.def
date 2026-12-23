@@ -1,0 +1,21 @@
+LIBRARY WINSRV.dll
+EXPORTS
+    EngCreateBitmap
+    EngDeleteSurface
+    EngDeletePalette
+    EngCreatePalette
+    EngUnlockSurface
+    EngCreateDeviceSurface
+    EngLockSurface
+    EngAssociateSurface
+    PATHOBJ_vGetBounds
+    EngBitBlt
+    EngCopyBits
+    EngTextOut
+    EngStrokePath
+    EngFillPath
+    EngStrokeAndFillPath
+    EngPaint
+    EngStretchBlt
+    STROBJ_vEnumStart
+    STROBJ_bEnum
